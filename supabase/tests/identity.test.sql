@@ -1,0 +1,69 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(16);
+
+-- Fixtures: two customers, a support agent, an admin. Profiles come from the sign-up trigger.
+insert into auth.users (id, email, aud, role) values
+  ('00000000-0000-0000-0000-00000000000a', 'a@example.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-00000000000b', 'b@example.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-00000000005a', 'support@example.test', 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test', 'authenticated', 'authenticated');
+insert into public.staff_roles (user_id, role) values
+  ('00000000-0000-0000-0000-00000000005a', 'support'),
+  ('00000000-0000-0000-0000-0000000000ad', 'admin');
+
+select is((select count(*) from public.profiles)::int, 4, 'sign-up trigger creates a profile per user');
+select throws_ok(
+  $$update public.profiles set phone = '0241234567' where id = '00000000-0000-0000-0000-00000000000a'$$,
+  '23514', null, 'phone must be E.164');
+select is(
+  (select count(*) from pg_tables t join pg_class c on c.relname = t.tablename and c.relnamespace = 'public'::regnamespace
+   where t.schemaname = 'public' and not c.relrowsecurity)::int,
+  0, 'every public table has RLS enabled');
+
+-- Anonymous
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is((select count(*) from public.profiles)::int, 0, 'anon sees no profiles');
+select is((select count(*) from public.staff_roles)::int, 0, 'anon sees no staff roles');
+
+-- Customer A
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal1"}', true);
+select is((select count(*) from public.profiles)::int, 1, 'customer sees only own profile');
+update public.profiles set full_name = 'Ama Test' where id = '00000000-0000-0000-0000-00000000000a';
+update public.profiles set full_name = 'Hacked' where id = '00000000-0000-0000-0000-00000000000b';
+select throws_ok(
+  $$insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-00000000000a', 'admin')$$,
+  '42501', null, 'customer cannot grant themselves a staff role');
+select ok(not public.is_staff(), 'customer is not staff');
+
+-- Support agent without MFA
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000005a","role":"authenticated","aal":"aal1"}', true);
+select is((select count(*) from public.profiles)::int, 1, 'staff without aal2 sees only own profile');
+select ok(not public.can('support'), 'can() is false without aal2');
+
+-- Support agent with MFA
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000005a","role":"authenticated","aal":"aal2"}', true);
+select is((select count(*) from public.profiles)::int, 4, 'support with aal2 reads all profiles');
+select ok(not public.can('catalogue_manager'), 'support does not hold other roles');
+
+-- Admin without MFA cannot grant roles; with MFA can
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","aal":"aal1"}', true);
+select throws_ok(
+  $$insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-00000000000b', 'support')$$,
+  '42501', null, 'admin without aal2 cannot grant roles');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","aal":"aal2"}', true);
+select ok(public.can('catalogue_manager'), 'admin implies every role');
+select lives_ok(
+  $$insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-00000000000b', 'support')$$,
+  'admin with aal2 can grant roles');
+
+reset role;
+select results_eq(
+  $$select full_name from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') order by id$$,
+  $$values ('Ama Test'::text), (null::text)$$,
+  'customer updated own profile but not another customer''s');
+
+select * from finish();
+rollback;
