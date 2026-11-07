@@ -72,10 +72,11 @@ as $$
   select public.has_role(wanted) and public.mfa_ok();
 $$;
 
+-- anon needs execute too: public read policies call can(), which is false without a session.
 revoke execute on function public.has_role(public.staff_role), public.is_staff(),
-  public.can(public.staff_role), public.mfa_ok() from public, anon;
+  public.can(public.staff_role), public.mfa_ok() from public;
 grant execute on function public.has_role(public.staff_role), public.is_staff(),
-  public.can(public.staff_role), public.mfa_ok() to authenticated;
+  public.can(public.staff_role), public.mfa_ok() to anon, authenticated;
 
 -- RLS
 alter table public.profiles enable row level security;

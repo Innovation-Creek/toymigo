@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 -- Fixtures: two customers, a support agent, an admin. Profiles come from the sign-up trigger.
 insert into auth.users (id, email, aud, role) values
@@ -26,6 +26,7 @@ set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is((select count(*) from public.profiles)::int, 0, 'anon sees no profiles');
 select is((select count(*) from public.staff_roles)::int, 0, 'anon sees no staff roles');
+select ok(not public.can('admin'), 'anon can call can() and gets false');
 
 -- Customer A
 set local role authenticated;
