@@ -27,3 +27,6 @@ export const GHANA_REGIONS = [
   'Western North',
 ] as const;
 export type GhanaRegion = (typeof GHANA_REGIONS)[number];
+
+export const STAFF_ROLES = ['admin', 'catalogue_manager', 'content_editor', 'fulfilment', 'support'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
