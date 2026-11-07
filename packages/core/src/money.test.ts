@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatGHS, toPesewas } from './money';
+import { formatGHS, toPesewas } from './money.ts';
 
 describe('formatGHS', () => {
   it('formats pesewas as cedis with grouping and two decimals', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canTransition, ORDER_STATUSES } from './order-status';
+import { canTransition, ORDER_STATUSES } from './order-status.ts';
 
 describe('canTransition', () => {
   it.each([

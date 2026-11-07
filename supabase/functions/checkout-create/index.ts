@@ -1,0 +1,68 @@
+// Customer apps: price the cart server-side, reserve stock, create the order and start a
+// Paystack transaction. The client sends only IDs, quantities, address, carrier and promo.
+import { checkoutCreateRequestSchema, type CheckoutCreateResponse } from '@toymigo/core';
+import { computeDeliveryOptions } from '../_shared/delivery.ts';
+import { handler, HttpError, json, parseBody } from '../_shared/http.ts';
+import { initializeTransaction, newReference } from '../_shared/paystack.ts';
+import { adminClient, requireUser } from '../_shared/supabase.ts';
+
+const ORDER_ERRORS: Record<string, [number, string]> = {
+  insufficient_stock: [409, 'Sorry, one of the items just sold out. Please update your cart.'],
+  variant_unavailable: [409, 'One of the items is no longer available.'],
+  invalid_promo: [400, 'That promo code is not valid.'],
+  address_not_found: [404, 'We could not find that address.'],
+  invalid_items: [400, 'Your cart has invalid items.'],
+};
+
+function allowedReturnUrl(url: string | undefined): string {
+  const fallback = `${Deno.env.get('PUBLIC_SITE_URL') ?? 'http://localhost:3000'}/checkout/complete`;
+  if (!url) return fallback;
+  const allowed = (Deno.env.get('CHECKOUT_RETURN_ORIGINS') ?? 'http://localhost:3000,toymigo://').split(',');
+  return allowed.some((origin) => url.startsWith(origin)) ? url : fallback;
+}
+
+Deno.serve(handler(async (req) => {
+  const { user } = await requireUser(req);
+  const body = await parseBody(req, checkoutCreateRequestSchema);
+  const admin = adminClient();
+
+  const delivery = await computeDeliveryOptions(admin, user.id, body.items, body.addressId);
+  const option = delivery.options.find((o) => o.carrierCode === body.carrierCode);
+  if (!option) throw new HttpError(400, 'carrier_not_available', 'That delivery option is not available for this address.');
+
+  const { data: order, error } = await admin.rpc('create_order', {
+    p_user_id: user.id,
+    p_items: body.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
+    p_address_id: body.addressId,
+    p_carrier_code: body.carrierCode,
+    p_delivery_fee_pesewas: option.feePesewas,
+    p_promo_code: body.promoCode ?? null,
+    p_channel: body.channel,
+  });
+  if (error) {
+    const known = ORDER_ERRORS[error.message];
+    if (known) throw new HttpError(known[0], error.message, known[1]);
+    throw error;
+  }
+
+  const reference = newReference(order.number);
+  const { data: profile } = await admin.from('profiles').select('email').eq('id', user.id).single();
+  // Paystack needs an email; phone-only customers get a non-routable placeholder.
+  const email = profile?.email ?? user.email ?? `${user.id}@customers.toymigo.invalid`;
+  const returnUrl = allowedReturnUrl(body.returnUrl);
+  const callbackUrl = `${returnUrl}${returnUrl.includes('?') ? '&' : '?'}order=${order.id}`;
+
+  const { error: payErr } = await admin.from('payments').insert({
+    order_id: order.id, reference, amount_pesewas: order.total_pesewas, status: 'initialized',
+  });
+  if (payErr) throw payErr;
+  const { authorizationUrl } = await initializeTransaction({
+    email, amountPesewas: order.total_pesewas, reference, callbackUrl, orderId: order.id,
+  });
+  await admin.from('payments').update({ authorization_url: authorizationUrl }).eq('reference', reference);
+
+  const response: CheckoutCreateResponse = {
+    orderId: order.id, orderNumber: order.number, totalPesewas: order.total_pesewas, authorizationUrl, reference,
+  };
+  return json(response, 201);
+}));
