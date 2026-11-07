@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "ToyMigo",
+    "slug": "toymigo",
+    "scheme": "toymigo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "com.directsourceafrica.toymigo", "supportsTablet": false },
+    "android": { "package": "com.directsourceafrica.toymigo", "adaptiveIcon": { "foregroundImage": "./assets/logo.png", "backgroundColor": "#FFCD1F" } },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/logo.png" },
+    "plugins": [
+      "expo-router", "expo-web-browser", "expo-secure-store", "expo-font",
+      ["expo-splash-screen", { "image": "./assets/logo.png", "backgroundColor": "#FFCD1F", "imageWidth": 160 }],
+      ["expo-location", { "locationWhenInUsePermission": "ToyMigo uses your location to pin your delivery address." }]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
