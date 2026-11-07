@@ -1,0 +1,21 @@
+/* Tailwind v4 theme for web + console. Values mirror src/index.ts (checked by tokens.test.ts). */
+@theme {
+  --color-brand-blue: #0B4DB0;
+  --color-brand-orange: #F2541B;
+  --color-brand-orange-text: #C2410C;
+  --color-accent: #FFCD1F;
+  --color-cream: #FBF6EC;
+  --color-surface: #FFFFFF;
+  --color-ink: #2B2620;
+  --color-ink-muted: #4A433B;
+  --color-ink-subtle: #6B6359;
+  --color-border: #E6DCC8;
+  --color-border-strong: #D9CDB6;
+  --color-success: #2F8A6C;
+  --color-tint-blue: #EAF1FB;
+  --color-tint-yellow: #FFF4D6;
+  --color-tint-green: #EAF3EE;
+  --color-tint-peach: #FBEADF;
+  --font-display: 'Fredoka', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+}

@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import '@toymigo/design-tokens/theme.css';
+
+/* Use the self-hosted next/font files first. */
+@theme inline {
+  --font-display: var(--font-fredoka), 'Fredoka', sans-serif;
+  --font-body: var(--font-outfit), 'Outfit', sans-serif;
+}
+
+@layer base {
+  body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-body); }
+  h1, h2, h3 { font-family: var(--font-display); }
+  :focus-visible { outline: 3px solid var(--color-brand-blue); outline-offset: 2px; }
+}
