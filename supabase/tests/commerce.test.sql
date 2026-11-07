@@ -1,6 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(32);
+-- Start from an empty dataset; the rollback at the end restores the seed.
+truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
+  public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
+  public.carriers, public.content_revisions, public.audit_log, public.notifications, public.webhook_events cascade;
 
 -- Fixtures (as postgres)
 insert into auth.users (id, email, aud, role) values

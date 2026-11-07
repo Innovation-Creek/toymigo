@@ -125,6 +125,13 @@ file_size_limit = "50MiB"
 # allowed_mime_types = ["image/png", "image/jpeg"]
 # objects_path = "./images"
 
+# Local demo images (the bucket itself is created by the platform migration).
+[storage.buckets.product-media]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/webp", "image/jpeg", "image/png"]
+objects_path = "./seed-media/product-media"
+
 # Allow connections via S3 compatible clients
 [storage.s3_protocol]
 enabled = true
