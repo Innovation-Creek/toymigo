@@ -15,7 +15,8 @@
     "gen:types": "supabase gen types typescript --local > packages/core/src/database.types.ts && prettier --write packages/core/src/database.types.ts",
     "sync:core": "node scripts/sync-core.mjs",
     "e2e": "node scripts/e2e-checkout.mjs",
-    "functions": "supabase functions serve --env-file supabase/functions/.env"
+    "functions": "supabase functions serve --env-file supabase/functions/.env",
+    "demo:reset": "supabase db reset"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
