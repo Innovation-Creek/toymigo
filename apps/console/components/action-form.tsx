@@ -10,6 +10,7 @@ export function ActionForm({ action, children, className }: {
     <form action={run} className={className}>
       <fieldset disabled={pending} className="contents">{children}</fieldset>
       {state.error && <p role="alert" className="w-full text-sm text-brand-orange-text">{state.error}</p>}
+      {state.ok && !pending && <p role="status" className="w-full text-sm text-success">Saved.</p>}
     </form>
   );
 }
