@@ -52,6 +52,12 @@ const { orderId, authorizationUrl, totalPesewas } = checkout.data;
 assert.equal(totalPesewas, 280000 - 28000 + accraOpts.data.options[0].feePesewas, 'server-side total');
 console.log(`✓ order ${checkout.data.orderNumber} created, total ${totalPesewas} pesewas`);
 
+// The stub accepts the same return links as checkout-create (Expo Go returns to exp://) and refuses others.
+const stubPage = (callback) => fetch(`${API}/functions/v1/paystack-stub?${new URLSearchParams({ reference: checkout.data.reference, callback_url: callback })}`);
+assert.equal((await stubPage('exp://192.168.1.34:8081/--/checkout/complete')).status, 200, 'stub page accepts an allowed app return link');
+assert.equal((await stubPage('https://evil.example/checkout/complete')).status, 404, 'stub page refuses an unlisted return link');
+console.log('✓ stub payment page accepts only allowed return links');
+
 const pay = await fetch(authorizationUrl.replace('http://127.0.0.1:54421', API), {
   method: 'POST', body: new URLSearchParams({ reference: checkout.data.reference, callback_url: 'http://localhost:3000/checkout/complete', outcome: 'pay' }), redirect: 'manual',
 });

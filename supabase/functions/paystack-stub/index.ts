@@ -1,6 +1,7 @@
 // Demo-only payment page (PAYSTACK_MODE=stub). Stands in for Paystack's hosted checkout: on
 // "Pay" it sends a signed charge.success to paystack-webhook, exactly as Paystack would.
 import { formatGHS } from '@toymigo/core';
+import { isAllowedReturnUrl } from '../_shared/http.ts';
 import { sign } from '../_shared/paystack.ts';
 import { adminClient } from '../_shared/supabase.ts';
 
@@ -14,7 +15,7 @@ Deno.serve(async (req) => {
   const callbackUrl = String(form?.get('callback_url') ?? url.searchParams.get('callback_url') ?? '');
   const { data: payment } = await adminClient().from('payments')
     .select('amount_pesewas, status, order_id').eq('reference', reference).maybeSingle();
-  if (!payment || !/^(https?:\/\/|toymigo:\/\/)/.test(callbackUrl)) return new Response('Unknown payment', { status: 404 });
+  if (!payment || !isAllowedReturnUrl(callbackUrl)) return new Response('Unknown payment', { status: 404 });
 
   if (req.method === 'POST') {
     if (form?.get('outcome') === 'pay') {
