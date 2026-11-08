@@ -1,0 +1,35 @@
+# Decisions
+
+Add new decisions at the bottom of the relevant table. When an open decision is settled, move it to "Made" with the date and who decided.
+
+## Made
+
+| # | Decision | Why | Alternative set aside |
+| --- | --- | --- | --- |
+| AD-1 | Supabase is the only backend | One DB, auth, storage; small team | NestJS/Node API on a VM |
+| AD-2 | CMS built into the staff console on the same DB | Shared auth, RLS, deploy | Headless CMS (Strapi, Payload, Sanity) |
+| AD-3 | Monorepo: Expo, Next.js storefront, Next.js console, shared packages | Shared types and rules | Separate repos |
+| AD-4 | Server sets prices, totals, stock | Tamper-proof, no overselling | Client-computed totals |
+| AD-5 | Paystack webhook is the source of truth for paid | Callbacks can be lost or faked | Mark paid on client callback |
+| AD-6 | One carrier per order by address: Yango in Accra; customer picks Speedaf Ghana or Ghana Post EMS elsewhere; nothing booked before payment | Same-day in Accra, nationwide reach, one adapter | One carrier for all of Ghana |
+| AD-7 | Money as integer pesewas | No rounding; matches Paystack | Decimal cedis |
+| AD-8 | OD-1 settled: SMS via a Ghana gateway through the auth SMS hook (provider still to pick; phone OTP off until then, email login meanwhile) | Approved as recommended, 2026-11-07 | Supabase-bundled provider |
+| AD-9 | OD-2 settled: Yango booked when staff mark the order packed (`delivery-dispatch`) | Approved as recommended, 2026-11-07 | Book on payment |
+| AD-10 | OD-3 settled: box size/weight per variant; vehicle class from the largest item | Approved as recommended, 2026-11-07 | Fixed vehicle class |
+| AD-11 | OD-4 settled: drawn Accra polygon; no Yango offer or no map pin → Speedaf/EMS | Approved as recommended, 2026-11-07 | Whole Greater Accra Region |
+| AD-12 | OD-5 settled: Paystack fees absorbed; review after 3 months | Approved as recommended, 2026-11-07 | Pass fees to customer |
+| AD-13 | OD-6 settled: no pay on delivery in v1 | Approved as recommended, 2026-11-07 | Offer POD |
+| AD-14 | OD-8 settled: launch with staff booking for Speedaf/EMS; request APIs | Approved as recommended, 2026-11-07 | Wait for APIs |
+| AD-15 | OD-9 settled for v1: staff update Speedaf/EMS progress; aggregator later | Recommended aggregator deferred until accounts exist, 2026-11-07 | Aggregator from day one |
+| AD-16 | OD-10 settled: carriers hidden past their size/weight limits; none left → staff quote | Approved as recommended, 2026-11-07 | Freight by default |
+| AD-17 | Mobile app uses the design canvas's five tabs (Home, Search, Wishlist, Cart, Profile) | Matches the approved design, 2026-11-07 | Four tabs in apps/mobile/CLAUDE.md |
+| AD-18 | In-app Notifications screen reads `notifications` rows (`read_at` for read state) | One table for queue + inbox, 2026-11-07 | Separate inbox table |
+
+## Open
+
+| # | Decision needed | Options | Recommendation |
+| --- | --- | --- | --- |
+| OD-7 | Returns and refunds policy | Window, condition, return delivery cost | Needed before checkout build |
+| OD-11 | Price-drop / back-in-stock alerts (design screen "Create Alert") | Build in Phase 4, or drop | Phase 4 with an `alerts` table |
+| OD-12 | "Gift reminder" stores a child's birthday, which docs/security.md rules out | Drop, store month only, or consent flow | Drop for v1 |
+| OD-13 | Scheduled Yango delivery (design checkout "Schedule delivery") | Build, or same-day only | Same-day only in v1 |
