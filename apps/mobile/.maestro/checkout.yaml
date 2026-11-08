@@ -1,0 +1,53 @@
+# Mobile checkout smoke test on the iOS simulator, against the local demo stack
+# (supabase start, pnpm functions with PAYSTACK_MODE=stub, Expo Go running the app).
+# Run: maestro test apps/mobile/.maestro/checkout.yaml   (Maestro needs Java 17+ on JAVA_HOME)
+# Uses the seeded demo customer; buys one Thunder Quad to the Accra address and pays with the stub.
+# shortcut: tabs are tapped by position because their hidden labels don't match reliably; add testIDs if this flow grows.
+appId: host.exp.Exponent
+---
+- tapOn:
+    text: "Skip"
+    optional: true
+- tapOn:
+    point: "86%,93%" # Profile tab
+- runFlow:
+    when:
+      visible: "Log in or create account"
+    commands:
+      - tapOn: "Log in or create account"
+      - tapOn:
+          text: "Email"
+          index: 1 # the input, not its label
+      - inputText: "customer@toymigo.test"
+      - tapOn:
+          text: "Password"
+          index: 1
+      - inputText: "toymigo-demo"
+      - tapOn:
+          text: "Log in"
+          below: "Password" # the button, not the screen title
+      - extendedWaitUntil:
+          visible: "Log out"
+          timeout: 10000
+- tapOn:
+    point: "14%,93%" # Home tab
+- tapOn: "Thunder Quad.*"
+- tapOn: "Add to Cart"
+- tapOn:
+    point: "68%,93%" # Cart tab
+- tapOn: "Checkout"
+- extendedWaitUntil:
+    visible: "Pay GH.*"
+    timeout: 15000
+- assertVisible: "Thunder Quad × 1"
+- tapOn: "Pay GH.*"
+- tapOn:
+    text: "Continue" # iOS asks before opening the sign-in sheet
+    optional: true
+- extendedWaitUntil:
+    visible: "Approve Mobile Money payment"
+    timeout: 20000
+- tapOn: "Approve Mobile Money payment"
+- extendedWaitUntil:
+    visible: "Paid"
+    timeout: 20000
