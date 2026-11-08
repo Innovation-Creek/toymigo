@@ -1,7 +1,10 @@
 import { must, type Client } from './client.ts';
 
-const PRODUCT_CARD = `id, slug, name, featured, specs,
+const PRODUCT_CARD = `id, slug, name, featured, specs, created_at,
   product_variants(id, sku, colour, price_pesewas, compare_at_pesewas, stock_on_hand, stock_reserved),
+  product_media(storage_path, alt, sort_order)` as const;
+const PRODUCT_CARD_VARIANT_FILTER = `id, slug, name, featured, specs, created_at,
+  product_variants!inner(id, sku, colour, price_pesewas, compare_at_pesewas, stock_on_hand, stock_reserved),
   product_media(storage_path, alt, sort_order)` as const;
 
 export interface ProductCard {
@@ -13,25 +16,39 @@ export interface ProductCard {
   compareAtPesewas: number | null;
   inStock: boolean;
   image: { path: string; alt: string } | null;
+  /** Variant a quick "add to cart" uses: the cheapest in stock, else the cheapest. */
+  variantId: string | null;
+  seats: number | null;
+  battery: string | null;
+  /** First listed feature, for one-line summaries. */
+  highlight: string | null;
+  featured: boolean;
+  createdAt: string;
 }
 
 type CardRow = {
-  id: string; slug: string; name: string; specs: unknown;
-  product_variants: { price_pesewas: number; compare_at_pesewas: number | null; stock_on_hand: number; stock_reserved: number }[];
+  id: string; slug: string; name: string; specs: unknown; featured: boolean; created_at: string;
+  product_variants: { id: string; price_pesewas: number; compare_at_pesewas: number | null; stock_on_hand: number; stock_reserved: number }[];
   product_media: { storage_path: string; alt: string; sort_order: number }[];
 };
 
 export function toCard(p: CardRow): ProductCard {
   const variants = [...p.product_variants].sort((a, b) => a.price_pesewas - b.price_pesewas);
+  const shown = variants.find((v) => v.stock_on_hand - v.stock_reserved > 0) ?? variants[0];
   const media = [...p.product_media].sort((a, b) => a.sort_order - b.sort_order)[0];
   const specs = (p.specs ?? {}) as Record<string, unknown>;
   return {
     id: p.id, slug: p.slug, name: p.name,
     model: typeof specs.model === 'string' ? specs.model : null,
-    pricePesewas: variants[0]?.price_pesewas ?? 0,
-    compareAtPesewas: variants[0]?.compare_at_pesewas ?? null,
+    pricePesewas: shown?.price_pesewas ?? 0,
+    compareAtPesewas: shown?.compare_at_pesewas ?? null,
     inStock: variants.some((v) => v.stock_on_hand - v.stock_reserved > 0),
     image: media ? { path: media.storage_path, alt: media.alt } : null,
+    variantId: shown?.id ?? null,
+    seats: typeof specs.seats === 'number' ? specs.seats : null,
+    battery: typeof specs.battery === 'string' ? specs.battery : null,
+    highlight: Array.isArray(specs.features) && typeof specs.features[0] === 'string' ? specs.features[0] : null,
+    featured: p.featured, createdAt: p.created_at,
   };
 }
 
@@ -44,17 +61,56 @@ export async function listCategories(client: Client) {
   }));
 }
 
-export async function listProducts(client: Client, opts: { categorySlug?: string; query?: string; limit?: number } = {}) {
+export type ProductSort = 'popular' | 'newest' | 'price';
+export interface ProductFilters {
+  categorySlug?: string; query?: string; limit?: number; sort?: ProductSort;
+  seats?: number[]; batteryVoltages?: number[]; features?: string[]; colours?: string[];
+  minPesewas?: number; maxPesewas?: number;
+}
+
+/** Popular = featured first (stable), newest = latest first, price = cheapest first. Returns a new array. */
+export function sortCards(cards: ProductCard[], sort: ProductSort = 'popular'): ProductCard[] {
+  const out = [...cards];
+  if (sort === 'price') return out.sort((a, b) => a.pricePesewas - b.pricePesewas);
+  if (sort === 'newest') return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return out.sort((a, b) => Number(b.featured) - Number(a.featured));
+}
+
+export async function listProducts(client: Client, opts: ProductFilters = {}) {
+  // Colour and price live on variants: an inner join keeps only products with a matching variant.
+  const byVariant = !!opts.colours?.length || opts.minPesewas !== undefined || opts.maxPesewas !== undefined;
+  const select = byVariant ? PRODUCT_CARD_VARIANT_FILTER : PRODUCT_CARD;
   let q = client.from('products').select(
-    opts.categorySlug ? `${PRODUCT_CARD}, product_categories!inner(categories!inner(slug))` : PRODUCT_CARD,
+    opts.categorySlug ? `${select}, product_categories!inner(categories!inner(slug))` : select,
   );
   if (opts.categorySlug) q = q.eq('product_categories.categories.slug', opts.categorySlug);
   if (opts.query) {
     const term = opts.query.replace(/[%_,()]/g, ' ').trim().slice(0, 60);
     if (term) q = q.or(`name.ilike.%${term}%,specs->>model.ilike.%${term}%`);
   }
-  const rows = must(await q.order('featured', { ascending: false }).order('name').limit(opts.limit ?? 48));
-  return (rows as unknown as CardRow[]).map(toCard);
+  if (opts.seats?.length) q = q.in('specs->>seats', opts.seats.map(String));
+  if (opts.batteryVoltages?.length) q = q.in('battery_voltage', opts.batteryVoltages);
+  if (opts.features?.length) q = q.filter('specs->features', 'cs', JSON.stringify(opts.features));
+  if (opts.colours?.length) q = q.in('product_variants.colour', opts.colours);
+  if (opts.minPesewas !== undefined) q = q.gte('product_variants.price_pesewas', opts.minPesewas);
+  if (opts.maxPesewas !== undefined) q = q.lte('product_variants.price_pesewas', opts.maxPesewas);
+  const ordered = opts.sort === 'newest' ? q.order('created_at', { ascending: false }) : q.order('featured', { ascending: false }).order('name');
+  const rows = must(await ordered.limit(opts.limit ?? 48));
+  // shortcut: price sorting happens on the fetched page (PostgREST can't order by a child row); fine below ~48 products per query.
+  return sortCards((rows as unknown as CardRow[]).map(toCard), opts.sort);
+}
+
+/** Values the Filters screen offers, taken from the published catalogue. */
+export async function listFacets(client: Client) {
+  const rows = must(await client.from('products').select('specs, battery_voltage, product_variants(colour)'));
+  const uniq = <T>(xs: T[]) => [...new Set(xs)];
+  const specs = rows.map((r) => (r.specs ?? {}) as Record<string, unknown>);
+  return {
+    seats: uniq(specs.flatMap((s) => (typeof s.seats === 'number' ? [s.seats] : []))).sort((a, b) => a - b),
+    batteryVoltages: uniq(rows.flatMap((r) => (r.battery_voltage ? [Number(r.battery_voltage)] : []))).sort((a, b) => a - b),
+    features: uniq(specs.flatMap((s) => (Array.isArray(s.features) ? s.features.filter((f): f is string => typeof f === 'string') : []))).sort(),
+    colours: uniq(rows.flatMap((r) => r.product_variants.flatMap((v) => (v.colour ? [v.colour] : [])))).sort(),
+  };
 }
 
 export async function listCollection(client: Client, slug: string, limit = 8) {

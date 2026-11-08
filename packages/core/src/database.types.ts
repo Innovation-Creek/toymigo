@@ -1337,6 +1337,8 @@ export type Database = {
       };
       profiles: {
         Row: {
+          child_age_groups: string[];
+          city: string | null;
           created_at: string;
           email: string | null;
           expo_push_token: string | null;
@@ -1348,6 +1350,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          child_age_groups?: string[];
+          city?: string | null;
           created_at?: string;
           email?: string | null;
           expo_push_token?: string | null;
@@ -1358,6 +1362,8 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          child_age_groups?: string[];
+          city?: string | null;
           created_at?: string;
           email?: string | null;
           expo_push_token?: string | null;

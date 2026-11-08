@@ -32,8 +32,11 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarAccessibilityLabel: 'Home' }} />
       <Tabs.Screen name="search" options={{ title: 'Search', tabBarAccessibilityLabel: 'Search' }} />
       <Tabs.Screen name="wishlist" options={{ title: 'Wishlist', tabBarAccessibilityLabel: 'Wishlist' }} />
-      <Tabs.Screen name="cart" options={{ title: 'Cart', tabBarAccessibilityLabel: 'Cart' }} />
+      {/* The cart has its own checkout panel at the bottom, so the tab bar steps aside (as designed). */}
+      <Tabs.Screen name="cart" options={{ title: 'Cart', tabBarAccessibilityLabel: 'Cart', tabBarStyle: { display: 'none' } }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarAccessibilityLabel: 'Profile' }} />
+      {/* Reachable route without a tab button (href: null would also drop its URL). */}
+      <Tabs.Screen name="category/[slug]" options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(21);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -31,6 +31,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is((select count(*) from public.profiles)::int, 0, 'anon sees no profiles');
 select is((select count(*) from public.staff_roles)::int, 0, 'anon sees no staff roles');
 select ok(not public.can('admin'), 'anon can call can() and gets false');
+select throws_ok($$update public.profiles set city = 'Accra'$$, '42501', null, 'anon cannot edit profiles');
 
 -- Customer A
 set local role authenticated;
@@ -38,6 +39,13 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*) from public.profiles)::int, 1, 'customer sees only own profile');
 update public.profiles set full_name = 'Ama Test' where id = '00000000-0000-0000-0000-00000000000a';
 update public.profiles set full_name = 'Hacked' where id = '00000000-0000-0000-0000-00000000000b';
+select lives_ok(
+  $$update public.profiles set city = 'Accra', child_age_groups = '{3-5,6-8}' where id = '00000000-0000-0000-0000-00000000000a'$$,
+  'customer can set own city and children''s age groups');
+update public.profiles set city = 'Hacked' where id = '00000000-0000-0000-0000-00000000000b';
+select throws_ok(
+  $$update public.profiles set child_age_groups = '{2010-05-04}' where id = '00000000-0000-0000-0000-00000000000a'$$,
+  '23514', null, 'age groups accept only the fixed ranges (no birthdays)');
 select throws_ok(
   $$insert into public.staff_roles (user_id, role) values ('00000000-0000-0000-0000-00000000000a', 'admin')$$,
   '42501', null, 'customer cannot grant themselves a staff role');
@@ -69,6 +77,10 @@ select results_eq(
   $$select full_name from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') order by id$$,
   $$values ('Ama Test'::text), (null::text)$$,
   'customer updated own profile but not another customer''s');
+select results_eq(
+  $$select city, child_age_groups from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b') order by id$$,
+  $$values ('Accra'::text, '{3-5,6-8}'::text[]), (null::text, '{}'::text[])$$,
+  'customer set own city and age groups but not another customer''s');
 
 select * from finish();
 rollback;

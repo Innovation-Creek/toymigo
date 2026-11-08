@@ -7,7 +7,7 @@ Five domains in one Postgres database. Orders copy product names, prices and add
 ### Identity
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `profiles` | `id` (= `auth.users.id`), `full_name`, `phone`, `email`, `expo_push_token`, `marketing_opt_in` | Created by trigger on sign-up |
+| `profiles` | `id` (= `auth.users.id`), `full_name`, `phone`, `email`, `expo_push_token`, `marketing_opt_in`, `city`, `child_age_groups` (`text[]` of `1-2`, `3-5`, `6-8`, `9+`; ranges only, never names or birthdays) | Created by trigger on sign-up |
 | `staff_roles` | `user_id`, `role` (`admin`, `catalogue_manager`, `content_editor`, `fulfilment`, `support`) | Never client-editable. Admin implies all roles |
 
 ### Catalogue

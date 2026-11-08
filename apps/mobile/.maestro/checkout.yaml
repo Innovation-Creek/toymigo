@@ -6,7 +6,10 @@
 appId: host.exp.Exponent
 ---
 - tapOn:
-    text: "Skip"
+    text: "Get started" # first-launch splash
+    optional: true
+- tapOn:
+    text: "Skip" # onboarding
     optional: true
 - tapOn:
     point: "86%,93%" # Profile tab
@@ -24,22 +27,22 @@ appId: host.exp.Exponent
           index: 1
       - inputText: "toymigo-demo"
       - tapOn:
-          text: "Log in"
-          below: "Password" # the button, not the screen title
+          text: "Continue"
+          below: "Password"
       - extendedWaitUntil:
-          visible: "Log out"
+          visible: "Edit profile"
           timeout: 10000
 - tapOn:
     point: "14%,93%" # Home tab
 - tapOn: "Thunder Quad.*"
-- tapOn: "Add to Cart"
-- tapOn:
-    point: "68%,93%" # Cart tab
+- tapOn: "Add to Cart" # opens the cart
 - tapOn: "Checkout"
 - extendedWaitUntil:
-    visible: "Pay GH.*"
+    visible: "Step 2 of 3"
     timeout: 15000
-- assertVisible: "Thunder Quad × 1"
+- scrollUntilVisible:
+    element: "Pay GH.*"
+- assertVisible: "Thunder Quad"
 - tapOn: "Pay GH.*"
 - tapOn:
     text: "Continue" # iOS asks before opening the sign-in sheet
@@ -49,5 +52,9 @@ appId: host.exp.Exponent
     timeout: 20000
 - tapOn: "Approve Mobile Money payment"
 - extendedWaitUntil:
-    visible: "Paid"
-    timeout: 20000
+    visible: "Payment successful" # set only by the verified (stub-signed) webhook
+    timeout: 25000
+- tapOn: "Track my order"
+- extendedWaitUntil:
+    visible: "Payment confirmed"
+    timeout: 10000
