@@ -1,0 +1,32 @@
+{
+  "name": "toymigo",
+  "private": true,
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "node scripts/sync-core.mjs --check && eslint .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "gen:types": "supabase gen types typescript --local > packages/core/src/database.types.ts && prettier --write packages/core/src/database.types.ts",
+    "sync:core": "node scripts/sync-core.mjs",
+    "e2e": "node scripts/e2e-checkout.mjs",
+    "functions": "supabase functions serve --env-file supabase/functions/.env",
+    "demo:reset": "supabase db reset"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.14.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.10",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.1.0"
+  }
+}
