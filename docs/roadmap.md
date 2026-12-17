@@ -2,7 +2,7 @@
 
 Five phases, each ending at a gate that proves the phase works before the next starts. Phase lengths to be set with the delivery team. The web storefront ships before the mobile app so checkout and delivery are proven on one client first.
 
-**Current phase:** Phase 0 — Foundations (closing: staging/production projects and phone/Google login remain). Phase 1 — Catalogue and CMS is under way in parallel. A working demo of Phases 1–3 runs locally with stub payments and couriers: see [`demo.md`](demo.md).
+**Current phase:** Phase 0 — Foundations (closing: staging/production projects and phone/Google login remain). Phase 1 — Catalogue and CMS is built; its gate (the content team running the homepage and catalogue alone) is still to be tried. A working demo of Phases 1–3 runs locally with stub payments and couriers: see [`demo.md`](demo.md).
 
 ## Phase 0 · Foundations
 - [x] Monorepo: pnpm workspaces, Turborepo, TS strict, ESLint, Prettier
@@ -16,9 +16,9 @@ Five phases, each ending at a gate that proves the phase works before the next s
 **Gate:** migrations and RLS tests pass in CI; staff sign in with MFA.
 
 ## Phase 1 · Catalogue and CMS
-- [ ] Console: products ✓, variants ✓, media upload ✓, stock adjust ✓, categories ✓, brands (pick only; no brand management yet), collections ✓
-- [ ] Console CMS: home composer ✓, banners, pages (blocks) ✓, announcements ✓, FAQs ✓, settings
-- [ ] Preview, scheduling ✓, revisions ✓, revalidation webhook ✓
+- [x] Console: products, variants, media upload, stock adjust, categories, brands, collections
+- [x] Console CMS: home composer, banners (home hero), pages (blocks), announcements, FAQs, settings (contacts, refund threshold, Speedaf/EMS rates; Accra zone map editor still to do)
+- [x] Preview (pages, on web; app preview links in Phase 3), scheduling, revisions, revalidation webhook
 - [x] Web storefront: home, category, search, product, CMS pages; SEO metadata, sitemap
 
 **Gate:** the content team runs the homepage and catalogue without engineers.
