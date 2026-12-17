@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors, fonts } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -17,21 +17,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{
-        headerStyle: { backgroundColor: colors.cream }, headerShadowVisible: false, headerTintColor: colors.ink,
-        headerTitleStyle: { fontFamily: fonts.display }, contentStyle: { backgroundColor: colors.cream }, headerBackButtonDisplayMode: 'minimal',
-      }}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
-        <Stack.Screen name="product/[slug]" options={{ title: '' }} />
-        <Stack.Screen name="checkout/index" options={{ title: 'Checkout' }} />
-        <Stack.Screen name="checkout/complete" options={{ headerShown: false }} />
-        <Stack.Screen name="order/[id]" options={{ title: 'Track order' }} />
-        <Stack.Screen name="orders" options={{ title: 'My orders' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
-        <Stack.Screen name="info/[slug]" options={{ title: '' }} />
+      {/* Screens draw their own header (round back button + title), as in the design canvas. */}
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+        <Stack.Screen name="filters" options={{ presentation: 'modal' }} />
       </Stack>
     </SafeAreaProvider>
   );

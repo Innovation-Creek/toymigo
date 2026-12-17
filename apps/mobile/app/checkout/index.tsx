@@ -1,54 +1,49 @@
-import { CheckoutError, createAddress, createCheckout, getDeliveryOptions, listAddresses, toE164Ghana } from '@toymigo/api';
-import { formatGHS, GHANA_REGIONS, type CarrierCode, type DeliveryOptionsResponse } from '@toymigo/core';
+import { CheckoutError, createCheckout, getDeliveryOptions, listAddresses } from '@toymigo/api';
+import { CARRIER_LABELS, formatGHS, type CarrierCode, type DeliveryOptionsResponse } from '@toymigo/core';
 import * as Linking from 'expo-linking';
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { ErrorText, Loading, PrimaryButton } from '@/components/ui';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AddressForm } from '@/components/address-form';
+import { CardIcon, PhoneIcon } from '@/components/icons';
+import { ErrorText, IconTile, Loading, PrimaryButton, Screen, ScreenHeader, Segmented } from '@/components/ui';
 import { useCart } from '@/lib/cart';
 import { useData, useSession } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { useCartLines } from '@/lib/use-cart-lines';
-import { colors, fonts, ui } from '@/lib/theme';
+import { colors, fonts, tiles, ui } from '@/lib/theme';
 
-function AddressForm({ onSaved }: { onSaved: () => void }) {
-  const [f, setF] = useState({ name: '', phone: '', line1: '', city: '', region: 'Greater Accra' as (typeof GHANA_REGIONS)[number], gps: '' });
-  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+const Card = ({ children, title, right }: { children: ReactNode; title: string; right?: ReactNode }) => (
+  <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 12 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>{title}</Text>{right}
+    </View>
+    {children}
+  </View>
+);
 
-  async function locate() {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') return setError('Location is off. You can still save the address.');
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    setPin({ lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) });
-  }
-  async function save() {
-    setError(null);
-    try {
-      await createAddress(supabase, { recipientName: f.name, recipientPhone: toE164Ghana(f.phone), line1: f.line1, city: f.city, region: f.region, ...(f.gps ? { ghanapostGps: f.gps } : {}), ...(pin ?? {}) });
-      onSaved();
-    } catch { setError('Please check the address details.'); }
-  }
-  const input = (label: string, k: keyof typeof f, extra: object = {}) => (
-    <View><Text style={ui.label}>{label}</Text><TextInput value={f[k]} onChangeText={set(k)} accessibilityLabel={label} style={ui.input} {...extra} /></View>
-  );
+function Radio({ on }: { on: boolean }) {
+  return <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: on ? colors.brandBlue : colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>{on && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.brandBlue }} />}</View>;
+}
+
+/** Selectable option card: yellow outline and tint when chosen (Deliver now, Speedaf, EMS). */
+function OptionCard({ on, onPress, title, sub, fee, note, label }: { on: boolean; onPress?: () => void; title: string; sub: string; fee: string; note?: string; label: string }) {
   return (
-    <View style={[ui.card, { gap: 10 }]}>
-      {input('Full name', 'name', { autoComplete: 'name' })}
-      {input('Phone', 'phone', { keyboardType: 'phone-pad', placeholder: '024 123 4567' })}
-      {input('Delivery address', 'line1')}
-      {input('City / Town', 'city')}
-      <Text style={ui.label}>Region</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        {GHANA_REGIONS.map((r) => <Pressable key={r} onPress={() => setF({ ...f, region: r })} accessibilityRole="radio" accessibilityState={{ checked: f.region === r }} style={{ paddingHorizontal: 12, height: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: f.region === r ? colors.accent : colors.cream }}><Text style={ui.small}>{r}</Text></Pressable>)}
-      </ScrollView>
-      {input('GhanaPost GPS', 'gps', { autoCapitalize: 'characters', placeholder: 'GA-123-4567' })}
-      <Pressable onPress={locate} accessibilityRole="button" style={[ui.secondary, { borderColor: colors.brandBlue }]}><Text style={{ fontFamily: fonts.semibold, color: colors.brandBlue }}>{pin ? `Pinned ${pin.lat}, ${pin.lng}` : 'Pin exact drop-off on map'}</Text></Pressable>
-      {error && <ErrorText>{error}</ErrorText>}
-      <PrimaryButton label="Save address" onPress={save} disabled={!f.name || !f.phone || !f.line1 || !f.city} />
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 2, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? '#FFFBEB' : colors.surface }}>
+      <Radio on={on} />
+      <View style={{ flex: 1 }}><Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}>{title}</Text><Text style={ui.small}>{sub}</Text></View>
+      <View style={{ alignItems: 'flex-end' }}><Text style={{ fontFamily: fonts.bold, fontSize: 15, color: colors.ink }}>{fee}</Text>{note && <Text style={ui.small}>{note}</Text>}</View>
+    </Pressable>
+  );
+}
+
+function PayRow({ icon: I, tone, title, sub }: { icon: typeof PhoneIcon; tone: readonly [string, string]; title: string; sub: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <IconTile tone={tone}>{(c) => <I color={c} size={20} />}</IconTile>
+      <View><Text style={{ fontFamily: fonts.semibold, color: colors.ink }}>{title}</Text><Text style={ui.small}>{sub}</Text></View>
     </View>
   );
 }
@@ -56,8 +51,9 @@ function AddressForm({ onSaved }: { onSaved: () => void }) {
 export default function Checkout() {
   const session = useSession();
   const { lines } = useCartLines();
-  const { promoCode, clear } = useCart();
-  const addresses = useData(async () => (session ? listAddresses(supabase) : []), [session?.user.id]);
+  const { clear, promoCode } = useCart();
+  // null until signed in, so an empty list really means "no saved addresses" (and opens the form).
+  const addresses = useData(async () => (session ? listAddresses(supabase) : null), [session?.user.id]);
   const [addressId, setAddressId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryOptionsResponse | null>(null);
@@ -67,6 +63,7 @@ export default function Checkout() {
 
   useEffect(() => { if (session === null) router.replace('/login'); }, [session]);
   useEffect(() => { if (!addressId && addresses.data?.[0]) setAddressId(addresses.data[0].id); }, [addresses.data, addressId]);
+  useEffect(() => { if (addresses.data?.length === 0) setAdding(true); }, [addresses.data]);
   const items = (lines ?? []).map((l) => ({ variantId: l.id, quantity: l.quantity }));
   const key = JSON.stringify(items);
   useEffect(() => {
@@ -76,12 +73,13 @@ export default function Checkout() {
     setDelivery(null); setCarrier(null); setError(null);
     getDeliveryOptions(supabase, { items: parsed, addressId })
       .then((d) => { if (live) { setDelivery(d); setCarrier(d.zone === 'accra' ? d.options[0]?.carrierCode ?? null : null); } })
-      .catch((e) => live && setError(e instanceof CheckoutError ? e.message : 'Could not load delivery options.'));
+      .catch((e: unknown) => live && setError(e instanceof CheckoutError ? e.message : 'Could not load delivery options.'));
     return () => { live = false; };
   }, [addressId, key]);
 
-  if (!lines || !addresses.data) return <Loading />;
+  if (!lines || !addresses.data) return <Screen><Loading /></Screen>;
   const subtotal = lines.reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
+  const count = lines.reduce((n, l) => n + l.quantity, 0);
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
 
   async function pay() {
@@ -93,55 +91,90 @@ export default function Checkout() {
       if (Platform.OS === 'web') { clear(); window.location.assign(res.authorizationUrl); return; }
       await WebBrowser.openAuthSessionAsync(res.authorizationUrl, returnUrl);
       clear(); // after the sheet closes, so the screen behind it keeps showing the real total
-      // Whatever happened in the browser, the order screen shows the real status (set by the webhook).
-      router.replace(`/order/${res.orderId}`);
-    } catch (e) {
+      // Whatever happened in the browser, the next screen shows the real status (set by the webhook).
+      router.replace({ pathname: '/checkout/complete', params: { order: res.orderId } });
+    } catch (e: unknown) {
       setError(e instanceof CheckoutError ? e.message : 'Payment could not start. Please try again.');
     } finally { setPaying(false); }
   }
 
   return (
-    <ScrollView style={ui.screen} contentContainerStyle={[ui.pad, { gap: 14, paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
-      <Text accessibilityRole="header" style={ui.h2}>Delivery details</Text>
-      {addresses.data.map((a) => (
-        <Pressable key={a.id} onPress={() => setAddressId(a.id)} accessibilityRole="radio" accessibilityState={{ checked: a.id === addressId }}
-          style={[ui.card, { borderWidth: 2, borderColor: a.id === addressId ? colors.brandBlue : 'transparent' }]}>
-          <Text style={{ fontFamily: fonts.semibold }}>{a.label ?? a.recipient_name}</Text>
-          <Text style={ui.small}>{a.line1}, {a.city}, {a.region}{a.lat === null ? ' · no map pin' : ''}</Text>
-        </Pressable>
-      ))}
-      {adding ? <AddressForm onSaved={() => { setAdding(false); addresses.reload(); }} />
-        : <Pressable onPress={() => setAdding(true)} accessibilityRole="button"><Text style={{ fontFamily: fonts.semibold, color: colors.brandBlue }}>+ Add a new address</Text></Pressable>}
+    <Screen>
+      <ScrollView contentContainerStyle={[ui.pad, { gap: 14, paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
+        <ScreenHeader title="Checkout" backLabel="Back to cart" right={<Text style={[ui.muted, { color: colors.inkSubtle }]}>Step 2 of 3</Text>} />
 
-      <Text accessibilityRole="header" style={ui.h2}>Delivery</Text>
-      <Text style={ui.small}>One courier per order, based on where it&apos;s going.</Text>
-      {addressId && !delivery && !error && <Loading />}
-      {delivery?.zone === 'accra' && option && (
-        <View style={[ui.card, { borderWidth: 2, borderColor: colors.brandBlue, gap: 4 }]}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontFamily: fonts.semibold }}>Yango · Accra same-day</Text><Text style={{ fontFamily: fonts.bold }}>{formatGHS(option.feePesewas)}</Text></View>
-          <Text style={ui.small}>Your name, phone and drop-off pin are shared with Yango to deliver this order, and you can track the courier live.</Text>
-        </View>
-      )}
-      {delivery?.zone === 'outside' && delivery.options.map((o) => (
-        <Pressable key={o.carrierCode} onPress={() => setCarrier(o.carrierCode)} accessibilityRole="radio" accessibilityState={{ checked: carrier === o.carrierCode }}
-          style={[ui.card, { flexDirection: 'row', justifyContent: 'space-between', borderWidth: 2, borderColor: carrier === o.carrierCode ? colors.brandBlue : 'transparent' }]}>
-          <View><Text style={{ fontFamily: fonts.semibold }}>{o.label}</Text><Text style={ui.small}>Tracking number by SMS · {o.estimate}</Text></View>
-          <Text style={{ fontFamily: fonts.bold }}>{formatGHS(o.feePesewas)}</Text>
-        </Pressable>
-      ))}
-      {delivery?.staffQuoteNeeded && <Text style={[ui.muted, { backgroundColor: colors.tintYellow, padding: 14, borderRadius: 16 }]}>This order is too large for our couriers to this region. Please call us and we&apos;ll arrange a delivery quote.</Text>}
+        <Card title="Delivery details" right={!adding && <Pressable onPress={() => setAdding(true)} accessibilityRole="button" hitSlop={8}><Text style={{ fontFamily: fonts.semibold, color: colors.brandBlue }}>+ New</Text></Pressable>}>
+          {adding ? (
+            <AddressForm onSaved={(id) => { setAdding(false); setAddressId(id); addresses.reload(); }} onCancel={addresses.data.length ? () => setAdding(false) : undefined} />
+          ) : addresses.data.map((a) => (
+            <Pressable key={a.id} onPress={() => setAddressId(a.id)} accessibilityRole="radio" accessibilityState={{ checked: a.id === addressId }}
+              style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 16, borderWidth: 2, borderColor: a.id === addressId ? colors.brandBlue : colors.border }}>
+              <Radio on={a.id === addressId} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.semibold, color: colors.ink }}>{a.label ?? a.recipient_name}</Text>
+                <Text style={ui.small}>{a.line1}, {a.city}, {a.region}{a.lat === null ? ' · no map pin' : ''}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </Card>
 
-      <View style={[ui.card, { gap: 6 }]}>
-        <Text style={ui.h2}>Items bill</Text>
-        {lines.map((l) => <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={[ui.body, { flex: 1 }]}>{l.productName} × {l.quantity}</Text><Text style={ui.body}>{formatGHS(l.pricePesewas * l.quantity)}</Text></View>)}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Delivery{option ? ` · ${option.label}` : ''}</Text><Text style={ui.muted}>{option ? formatGHS(option.feePesewas) : '—'}</Text></View>
-        {!!promoCode && <Text style={ui.small}>Promo {promoCode} is applied at payment.</Text>}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ fontFamily: fonts.bold, fontSize: 17 }}>Total to pay</Text><Text style={{ fontFamily: fonts.bold, fontSize: 17 }}>{formatGHS(subtotal + (option?.feePesewas ?? 0))}{promoCode ? '*' : ''}</Text></View>
-      </View>
-      <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout. For Mobile Money, approve the prompt on your phone.</Text>
-      {error && <ErrorText>{error}</ErrorText>}
-      <PrimaryButton label={`Pay ${formatGHS(subtotal + (option?.feePesewas ?? 0))}`} loading={paying} disabled={!option} onPress={pay} />
-      <Text style={[ui.small, { textAlign: 'center' }]}>Payments secured by Paystack</Text>
-    </ScrollView>
+        {!adding && addressId && (
+          <Card title="Delivery">
+            <Text style={[ui.small, { marginTop: -6 }]}>One courier per order, based on where it&apos;s going.</Text>
+            {!delivery && !error && <Loading />}
+            {delivery && (<>
+              {/* Read-only: the zone follows the address (docs/delivery.md); the customer never picks it. */}
+              <Segmented label="Delivering to" value={delivery.zone} options={[{ value: 'accra', label: 'Inside Accra' }, { value: 'outside', label: 'Elsewhere in Ghana' }]} />
+              {delivery.zone === 'accra' && option && (<>
+                <Text style={[ui.body, { fontFamily: fonts.semibold }]}>Courier: Yango <Text style={[ui.body, { color: colors.inkSubtle }]}>· Accra &amp; Greater Accra</Text></Text>
+                <OptionCard on label={`Deliver now, ${formatGHS(option.feePesewas)}`} title="Deliver now" sub="Door delivery · large-item vehicle" fee={formatGHS(option.feePesewas)} note={option.estimate} />
+                <Text style={ui.small}>Yango is our third-party courier in Accra. Your name, phone and drop-off pin are shared with Yango to deliver this order, and you can track the courier live.</Text>
+              </>)}
+              {delivery.zone === 'outside' && (<>
+                <Text style={[ui.body, { fontFamily: fonts.semibold }]}>Choose your courier</Text>
+                {delivery.options.map((o) => (
+                  <OptionCard key={o.carrierCode} on={carrier === o.carrierCode} onPress={() => setCarrier(o.carrierCode)} label={`${o.label}, ${formatGHS(o.feePesewas)}`}
+                    title={o.label} sub={o.carrierCode === 'speedaf' ? 'Nationwide courier · tracking number' : 'Ghana Post express · tracking number'} fee={formatGHS(o.feePesewas)} note={o.estimate} />
+                ))}
+                <Text style={ui.small}>Your name, phone and address are shared only with the courier you choose. We&apos;ll send the tracking number by SMS once your order ships.</Text>
+              </>)}
+              {delivery.staffQuoteNeeded && <Text style={[ui.muted, { backgroundColor: colors.tintYellow, padding: 14, borderRadius: 16 }]}>This order is too large for our couriers to this region. Please call us and we&apos;ll arrange a delivery quote.</Text>}
+            </>)}
+          </Card>
+        )}
+
+        <Card title="Items bill" right={<Pressable onPress={() => router.back()} accessibilityRole="link" hitSlop={8}><Text style={{ fontFamily: fonts.semibold, color: colors.brandBlue }}>Edit cart</Text></Pressable>}>
+          {lines.map((l) => (
+            <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.semibold, color: colors.ink }}>{l.productName}</Text>
+                <Text style={ui.small}>{[l.model, l.colour, `${formatGHS(l.pricePesewas)} each`].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Text style={[ui.body, { width: 28, textAlign: 'center' }]}>{l.quantity}</Text>
+              <Text style={[ui.body, { fontFamily: fonts.semibold }]}>{formatGHS(l.pricePesewas * l.quantity)}</Text>
+            </View>
+          ))}
+          <View style={{ height: 1, backgroundColor: '#EFE6D6' }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Subtotal ({count} item{count === 1 ? '' : 's'})</Text><Text style={ui.body}>{formatGHS(subtotal)}</Text></View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Delivery{carrier ? ` · ${CARRIER_LABELS[carrier]}` : ''}</Text><Text style={ui.body}>{option ? formatGHS(option.feePesewas) : '—'}</Text></View>
+          {!!promoCode && <Text style={ui.small}>Promo {promoCode} is checked and taken off when you pay.</Text>}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>Total to pay</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.ink }}>{formatGHS(subtotal + (option?.feePesewas ?? 0))}{promoCode ? '*' : ''}</Text>
+          </View>
+        </Card>
+
+        {/* Paystack's checkout asks how to pay; this just says what's accepted. */}
+        <Card title="Pay with">
+          <PayRow icon={PhoneIcon} tone={tiles.yellow} title="Mobile Money" sub="MTN MoMo · Telecel Cash · AT Money" />
+          <PayRow icon={CardIcon} tone={tiles.blue} title="Debit or credit card" sub="Visa · Mastercard" />
+        </Card>
+
+        <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout. For Mobile Money, approve the prompt on your phone.</Text>
+        {error && <ErrorText>{error}</ErrorText>}
+        <PrimaryButton label={`Pay ${formatGHS(subtotal + (option?.feePesewas ?? 0))}`} loading={paying} disabled={!option || adding} onPress={pay} />
+        <Text style={[ui.small, { textAlign: 'center' }]}>Payments secured by Paystack</Text>
+      </ScrollView>
+    </Screen>
   );
 }

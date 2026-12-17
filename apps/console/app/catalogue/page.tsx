@@ -1,5 +1,7 @@
 import { formatGHS } from '@toymigo/core';
+import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
+import { CATALOGUE_NAV, SubNav } from '@/components/form-bits';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
 import { adjustStock, createProduct, setProductStatus, updatePrice } from './actions';
@@ -15,13 +17,14 @@ export default async function Catalogue() {
   return (
     <Shell roles={roles} email={user.email}>
       <h1 className="text-2xl font-bold">Catalogue</h1>
+      <SubNav items={CATALOGUE_NAV} current="/catalogue" />
       <div className="card overflow-x-auto">
         <table>
           <thead><tr><th>Product</th><th>Status</th><th>Variant</th><th>Price</th><th>Stock (on hand / reserved)</th></tr></thead>
           <tbody>
             {(products ?? []).flatMap((p) => p.product_variants.map((v, i) => (
               <tr key={v.id}>
-                {i === 0 && <td rowSpan={p.product_variants.length} className="font-semibold">{p.name}</td>}
+                {i === 0 && <td rowSpan={p.product_variants.length} className="font-semibold"><Link href={`/catalogue/${p.id}`} className="text-brand-blue underline">{p.name}</Link></td>}
                 {i === 0 && (
                   <td rowSpan={p.product_variants.length}>
                     <ActionForm action={setProductStatus} className="flex gap-1">
@@ -56,7 +59,7 @@ export default async function Catalogue() {
         </table>
       </div>
       <section className="card">
-        <h2 className="mb-3 font-bold">New product (saved as draft)</h2>
+        <h2 className="mb-3 font-bold">New product (saved as draft, then opens the full editor)</h2>
         <ActionForm action={createProduct} className="grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-sm font-semibold">Name<input name="name" required className="field" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">Model<input name="model" placeholder="OYT-000" className="field" /></label>

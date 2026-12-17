@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressInputSchema, toE164Ghana } from './account.ts';
+import { addressInputSchema, profilePatch, toE164Ghana } from './account.ts';
 
 describe('toE164Ghana', () => {
   it.each([
@@ -22,5 +22,26 @@ describe('addressInputSchema', () => {
   });
   it('normalises a lower-case GhanaPost GPS code', () => {
     expect(addressInputSchema.parse({ ...valid, ghanapostGps: 'ga-123-4567' }).ghanapostGps).toBe('GA-123-4567');
+  });
+});
+
+describe('profilePatch', () => {
+  it('maps only the fields given, trimmed, to profile columns', () => {
+    expect(profilePatch({ fullName: ' Ama Mensah ', city: ' Accra ' })).toEqual({ full_name: 'Ama Mensah', city: 'Accra' });
+  });
+  it('clears optional text fields when left blank', () => {
+    expect(profilePatch({ city: '  ', email: '' })).toEqual({ city: null, email: null });
+  });
+  it('keeps age groups unique and in a fixed order', () => {
+    expect(profilePatch({ childAgeGroups: ['9+', '3-5', '3-5'] })).toEqual({ child_age_groups: ['3-5', '9+'] });
+  });
+  it('rejects an age group outside the fixed ranges', () => {
+    expect(() => profilePatch({ childAgeGroups: ['2019-05-04'] as never })).toThrow();
+  });
+  it('rejects a malformed receipt email', () => {
+    expect(() => profilePatch({ email: 'not-an-email' })).toThrow();
+  });
+  it('rejects a blank name', () => {
+    expect(() => profilePatch({ fullName: '   ' })).toThrow();
   });
 });

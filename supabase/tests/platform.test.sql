@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -32,18 +32,26 @@ select is((select count(*) from public.notifications where user_id = '00000000-0
 select ok(exists (select 1 from storage.buckets where id = 'product-media' and public), 'public product-media bucket exists');
 select ok(exists (select 1 from storage.buckets where id = 'content-media' and public), 'public content-media bucket exists');
 
--- Admin price change is audited with the actor
+insert into storage.objects (bucket_id, name) values ('product-media', 'test-photo.png'), ('content-media', 'test-banner.png');
+
+-- Staff without MFA can't list image files (so can't delete them either)
 set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","aal":"aal1"}', true);
+select is((select count(*) from storage.objects where name like 'test-%')::int, 0, 'staff without aal2 cannot list image files');
+
+-- Admin price change is audited with the actor
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated","aal":"aal2"}', true);
 update public.product_variants set price_pesewas = 1200 where sku = 'P-1';
 select results_eq($$select actor_id, (changes -> 'price_pesewas' ->> 'new')::bigint from public.audit_log
   where table_name = 'product_variants' and operation = 'UPDATE' and changes ? 'price_pesewas'$$,
   $$values ('00000000-0000-0000-0000-0000000000ad'::uuid, 1200::bigint)$$, 'price change is audited with actor and new value');
 select ok((select count(*) from public.audit_log) > 0, 'admin with aal2 reads the audit log');
+select is((select count(*) from storage.objects where name like 'test-%')::int, 2, 'staff with aal2 can list product and content image files');
 
 -- Customers
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal1"}', true);
 select is((select count(*) from public.audit_log)::int, 0, 'customer cannot read the audit log');
+select is((select count(*) from storage.objects where name like 'test-%')::int, 0, 'customer cannot list image files');
 select ok((select count(*) from public.notifications) >= 1, 'customer sees own notifications');
 update public.notifications set read_at = now();
 select is((select count(*) from public.notifications where read_at is null)::int, 0, 'customer can mark notifications read');
@@ -51,6 +59,10 @@ select throws_ok($$update public.notifications set body = 'x'$$, '42501', null, 
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal1"}', true);
 select is((select count(*) from public.notifications)::int, 0, 'customer cannot see another customer''s notifications');
+
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select is((select count(*) from storage.objects where name like 'test-%')::int, 0, 'anon cannot list image files');
 
 select * from finish();
 rollback;

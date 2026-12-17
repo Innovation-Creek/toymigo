@@ -12,6 +12,11 @@ export function must<R extends Result>(result: R): NonNullable<R['data']> {
   return result.data as NonNullable<R['data']>;
 }
 
+/** For writes that return no rows (update/delete/upsert without select): only errors matter. */
+export function ok(result: Result): void {
+  if (result.error) throw new Error(result.error.message);
+}
+
 /** For maybeSingle(): null means "not found"; errors still throw. */
 export function maybe<R extends Result>(result: R): NonNullable<R['data']> | null {
   if (result.error) throw new Error(result.error.message);

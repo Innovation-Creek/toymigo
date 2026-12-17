@@ -31,6 +31,8 @@ type Block =
 
 Add a block type: schema in `packages/core`, renderer in web and mobile, editor in console — in the same PR.
 
+The schema is `pageBlocksSchema` / `richDocSchema` in `packages/core/src/rich-text.ts`; the console validates every save against it. Staff edit rich text as a small Markdown subset (`## heading`, `- bullet`, `1. item`, `**bold**`, `*italic*`, `[link](/path)`) that `markdownToDoc` / `docToMarkdown` convert to and from the stored Tiptap JSON without loss. A Tiptap editor can replace the textarea later without a data change. The `image` block has no renderer or editor yet.
+
 ## Roles
 
 | Role | Catalogue | Content | Orders & delivery | Settings & staff |

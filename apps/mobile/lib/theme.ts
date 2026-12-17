@@ -4,6 +4,13 @@ import { StyleSheet } from 'react-native';
 export { colors, radii };
 export const fonts = { display: 'Fredoka_600SemiBold', displayBold: 'Fredoka_700Bold', body: 'Outfit_400Regular', medium: 'Outfit_500Medium', semibold: 'Outfit_600SemiBold', bold: 'Outfit_700Bold' };
 
+/** Icon-tile and badge pairs used across the design canvas (background, foreground). */
+export const tiles = {
+  yellow: ['#FFF1C2', '#7A5A00'], peach: ['#FFE4D6', '#A8360A'], blue: ['#E3ECF9', '#0B4DB0'],
+  green: ['#DDEEE6', '#2F6E58'], lavender: ['#E7DCF5', '#4A3A6B'],
+} as const;
+export const shadow = { shadowColor: '#785F32', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 } as const;
+
 export const ui = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream },
   pad: { paddingHorizontal: 20 },

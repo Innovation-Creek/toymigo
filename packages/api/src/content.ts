@@ -9,7 +9,7 @@ export async function getHome(client: Client) {
 }
 
 export async function getPage(client: Client, slug: string) {
-  return maybe(await client.from('pages').select('slug, title, blocks, seo_description').eq('slug', slug).maybeSingle());
+  return maybe(await client.from('pages').select('slug, title, blocks, seo_description, updated_at').eq('slug', slug).maybeSingle());
 }
 
 export async function listPublishedPageSlugs(client: Client) {
