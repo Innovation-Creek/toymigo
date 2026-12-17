@@ -54,3 +54,6 @@ export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+
+export const previewRequestSchema = z.object({ token: z.string().min(1).max(1000) });
+export type PreviewRequest = z.infer<typeof previewRequestSchema>;

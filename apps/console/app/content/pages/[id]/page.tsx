@@ -23,6 +23,8 @@ export default async function EditPage({ params }: PageProps<'/content/pages/[id
     client.from('content_revisions').select('id, created_at, snapshot').eq('entity_type', 'pages').eq('entity_id', id.data).order('created_at', { ascending: false }).limit(15),
   ]);
   if (!page) notFound();
+  // The link signs a fresh 15-minute token on each click, so it never goes stale while the editor is open.
+  const preview = process.env.WEB_URL && process.env.PREVIEW_SECRET ? `/content/pages/${page.id}/preview` : null;
   const groups = [...new Set((faqs ?? []).map((f) => f.group_name))].sort();
 
   return (
@@ -32,6 +34,11 @@ export default async function EditPage({ params }: PageProps<'/content/pages/[id
         <h1 className="text-2xl font-bold">{page.title}</h1>
         <StatusPill status={page.status} />
         <span className="text-sm text-ink-subtle">/info/{page.slug}</span>
+        {preview && (
+          <a href={preview} target="_blank" rel="noopener noreferrer" className="btn btn-secondary ml-auto">
+            Preview saved version<span className="sr-only"> (opens the website in a new tab)</span>
+          </a>
+        )}
       </div>
       <div className="grid gap-6 xl:grid-cols-[1fr_280px]">
         {/* Keyed to the latest revision so a restore or save reloads the editor's state. */}

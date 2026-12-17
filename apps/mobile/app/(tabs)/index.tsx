@@ -1,8 +1,9 @@
-import { getHome, getProfile, listCategories, listCollection, listNotifications } from '@toymigo/api';
+import { getHome, getProfile, listBanners, listCategories, listCollection, listNotifications } from '@toymigo/api';
 import { router } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeroBanners } from '@/components/hero-banners';
 import { AllIcon, BellIcon, FilterIcon, OffRoadIcon, QuadIcon, SearchIcon, SportsCarIcon, UserIcon } from '@/components/icons';
 import { CircleButton, ErrorText, Grid, Loading, ProductTile, initials } from '@/components/ui';
 import { useFilters } from '@/lib/filters';
@@ -25,7 +26,13 @@ export default function Home() {
     const [home, categories] = await Promise.all([getHome(supabase), listCategories(supabase)]);
     const rail = home.sections.find((s) => s.kind === 'product_rail');
     const slug = (rail?.config as { collectionSlug?: string } | null)?.collectionSlug;
-    return { home, categories, railTitle: rail?.title ?? 'Best Sellers', products: slug ? await listCollection(supabase, slug) : [] };
+    const hero = home.sections.some((s) => s.kind === 'hero_carousel');
+    const [products, banners] = await Promise.all([slug ? listCollection(supabase, slug) : [], hero ? listBanners(supabase, 'home_hero').catch((e: unknown) => {
+      // Home still works without its carousel.
+      console.error('banners failed to load', e instanceof Error ? e.message : e);
+      return [];
+    }) : []]);
+    return { home, categories, railTitle: rail?.title ?? 'Best Sellers', products, banners };
   });
   const me = useData(async () => {
     if (!session) return null;
@@ -57,6 +64,8 @@ export default function Home() {
             <Text style={[ui.small, { backgroundColor: colors.brandBlue, color: '#fff', padding: 10, borderRadius: 14, textAlign: 'center', overflow: 'hidden' }]}>{data.home.announcement.message}</Text>
           </Pressable>
         )}
+
+        {data && <HeroBanners banners={data.banners} inset={ui.pad.paddingHorizontal} />}
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.brandBlue, letterSpacing: -0.3 }}>Ride-On{'\n'}<Text style={{ color: colors.brandOrange }}>Toys for Kids</Text></Text>

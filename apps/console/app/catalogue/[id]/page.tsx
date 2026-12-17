@@ -38,7 +38,7 @@ export default async function EditProduct({ params }: PageProps<'/catalogue/[id]
       product_variants(id, sku, colour, price_pesewas, compare_at_pesewas, stock_on_hand, stock_reserved, weight_grams, length_cm, width_cm, height_cm, archived_at),
       product_media(id, storage_path, alt, sort_order, variant_id)`).eq('id', id.data).maybeSingle(),
     client.from('categories').select('id, name, is_active').order('sort_order'),
-    client.from('brands').select('id, name').is('archived_at', null).order('name'),
+    client.from('brands').select('id, name, archived_at').order('name'),
   ]);
   if (!p) notFound();
   const specs = (p.specs ?? {}) as Record<string, unknown>;
@@ -72,7 +72,7 @@ export default async function EditProduct({ params }: PageProps<'/catalogue/[id]
             </div>
           </fieldset>
           <Field label="Brand">
-            <select name="brandId" defaultValue={p.brand_id ?? ''} className="field"><option value="">None</option>{(brands ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+            <select name="brandId" defaultValue={p.brand_id ?? ''} className="field"><option value="">None</option>{(brands ?? []).filter((b) => !b.archived_at || b.id === p.brand_id).map((b) => <option key={b.id} value={b.id}>{b.name}{b.archived_at ? ' (archived)' : ''}</option>)}</select>
           </Field>
           <label className="flex items-center gap-2 self-end pb-2 text-sm font-semibold"><input type="checkbox" name="featured" defaultChecked={p.featured} />Featured on Home</label>
 

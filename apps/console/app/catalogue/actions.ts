@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { accraTime, cedis, contentStatus, fields, slugify, withSchedule } from '@/lib/form';
 import { requireStaff, revalidateStorefront } from '@/lib/staff';
+import { dropImages, isFile, putImage } from '@/lib/storage';
 import type { ActionState } from '../orders/actions';
 
 const done = async (): Promise<ActionState> => {
@@ -85,10 +86,9 @@ type Client = Awaited<ReturnType<typeof requireStaff>>['client'];
 
 /** Returns an error message, or null when the photo is stored and listed. */
 async function uploadImage(client: Client, productId: string, slug: string, image: File, alt: string, sortOrder: number) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type) || image.size > 5 * 1024 * 1024) return 'images must be JPG, PNG or WebP under 5 MB.';
-  const path = `${slug}-${crypto.randomUUID().slice(0, 8)}.${image.type.split('/')[1]}`;
-  const up = await client.storage.from('product-media').upload(path, image, { contentType: image.type });
-  if (up.error) return 'the image upload failed.';
+  const up = await putImage(client, 'product-media', slug, image);
+  if ('error' in up) return up.error;
+  const { path } = up;
   const row = await client.from('product_media').insert({ product_id: productId, storage_path: path, alt, sort_order: sortOrder });
   if (row.error) {
     await client.storage.from('product-media').remove([path]);
@@ -211,9 +211,7 @@ export async function removePhoto(_: ActionState, form: FormData): Promise<Actio
   if (!id.success) return { error: 'Invalid request.' };
   const { data: m, error } = await client.from('product_media').delete().eq('id', id.data).select('storage_path').single();
   if (error || !m) return { error: 'Could not remove the photo.' };
-  const rm = await client.storage.from('product-media').remove([m.storage_path]);
-  // Storage reports success with no rows when the caller can't see the file, so check what it removed.
-  if (rm.error || !rm.data.length) console.error('photo file left in storage', m.storage_path, rm.error?.message ?? 'nothing removed');
+  await dropImages(client, 'product-media', [m.storage_path]);
   return done();
 }
 
@@ -259,4 +257,36 @@ export async function saveCollectionItem(_: ActionState, form: FormData): Promis
   const q = client.from('collection_items');
   const { error } = input.data.remove ? await q.delete().eq('id', input.data.itemId) : await q.update({ sort_order: input.data.sortOrder }).eq('id', input.data.itemId);
   return error ? { error: 'Could not update the collection.' } : done();
+}
+
+// ---- brands (product editor's brand picker; logo for a future brand row) ----
+export async function saveBrand(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('catalogue_manager');
+  const input = z.object({ id: z.guid().optional(), name: z.string().trim().min(1).max(80) }).safeParse(fields(form));
+  if (!input.success) return { error: 'Enter a brand name.' };
+  const { id, name } = input.data;
+  const saved = id ? await client.from('brands').update({ name }).eq('id', id).select('id, slug, logo_path').single()
+    : await client.from('brands').insert({ name, slug: slugify(name) }).select('id, slug, logo_path').single();
+  if (saved.error) return { error: saved.error.code === '23505' ? 'A brand with that name already exists.' : 'Could not save the brand.' };
+  const logo = form.get('logo');
+  if (isFile(logo)) {
+    const up = await putImage(client, 'product-media', `brand-${saved.data.slug}`, logo);
+    if ('error' in up) return { error: `Brand saved without a logo: ${up.error} Upload it again on the brand's row.` };
+    const { error } = await client.from('brands').update({ logo_path: up.path }).eq('id', saved.data.id);
+    if (error) {
+      await dropImages(client, 'product-media', [up.path]);
+      return { error: "Brand saved without a logo. Upload it again on the brand's row." };
+    }
+    await dropImages(client, 'product-media', [saved.data.logo_path]);
+  }
+  return done();
+}
+
+/** Archived brands drop out of the picker and the apps; products keep them until edited. */
+export async function setBrandArchived(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('catalogue_manager');
+  const input = z.object({ id: z.guid(), archived: z.enum(['true', 'false']) }).safeParse(fields(form));
+  if (!input.success) return { error: 'Invalid request.' };
+  const { error } = await client.from('brands').update({ archived_at: input.data.archived === 'true' ? new Date().toISOString() : null }).eq('id', input.data.id);
+  return error ? { error: 'Could not change the brand.' } : done();
 }
