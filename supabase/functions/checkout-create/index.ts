@@ -2,7 +2,7 @@
 // Paystack transaction. The client sends only IDs, quantities, address, carrier and promo.
 import { checkoutCreateRequestSchema, type CheckoutCreateResponse } from '@toymigo/core';
 import { computeDeliveryOptions } from '../_shared/delivery.ts';
-import { handler, HttpError, json, parseBody } from '../_shared/http.ts';
+import { handler, HttpError, isAllowedReturnUrl, json, parseBody } from '../_shared/http.ts';
 import { initializeTransaction, newReference } from '../_shared/paystack.ts';
 import { adminClient, requireUser } from '../_shared/supabase.ts';
 
@@ -16,9 +16,7 @@ const ORDER_ERRORS: Record<string, [number, string]> = {
 
 function allowedReturnUrl(url: string | undefined): string {
   const fallback = `${Deno.env.get('PUBLIC_SITE_URL') ?? 'http://localhost:3000'}/checkout/complete`;
-  if (!url) return fallback;
-  const allowed = (Deno.env.get('CHECKOUT_RETURN_ORIGINS') ?? 'http://localhost:3000,toymigo://').split(',');
-  return allowed.some((origin) => url.startsWith(origin)) ? url : fallback;
+  return url && isAllowedReturnUrl(url) ? url : fallback;
 }
 
 Deno.serve(handler(async (req) => {

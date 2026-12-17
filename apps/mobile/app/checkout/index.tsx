@@ -90,9 +90,9 @@ export default function Checkout() {
     try {
       const returnUrl = Linking.createURL('checkout/complete');
       const res = await createCheckout(supabase, { items, addressId, carrierCode: carrier, channel: 'mobile', returnUrl, ...(promoCode ? { promoCode } : {}) });
-      clear();
-      if (Platform.OS === 'web') { window.location.assign(res.authorizationUrl); return; }
+      if (Platform.OS === 'web') { clear(); window.location.assign(res.authorizationUrl); return; }
       await WebBrowser.openAuthSessionAsync(res.authorizationUrl, returnUrl);
+      clear(); // after the sheet closes, so the screen behind it keeps showing the real total
       // Whatever happened in the browser, the order screen shows the real status (set by the webhook).
       router.replace(`/order/${res.orderId}`);
     } catch (e) {

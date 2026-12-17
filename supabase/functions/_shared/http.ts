@@ -50,6 +50,12 @@ export function requireCronSecret(req: Request) {
   if (!expected || req.headers.get('x-cron-secret') !== expected) throw new HttpError(401, 'unauthorized', 'Not allowed.');
 }
 
+/** Where Paystack may send the customer back to: CHECKOUT_RETURN_ORIGINS (web origin, app schemes). */
+export function isAllowedReturnUrl(url: string): boolean {
+  const allowed = (Deno.env.get('CHECKOUT_RETURN_ORIGINS') ?? 'http://localhost:3000,toymigo://').split(',');
+  return allowed.some((origin) => url.startsWith(origin));
+}
+
 /** "+233241234567" → "+233*****4567" for logs. */
 export function maskPhone(phone: string | null | undefined): string {
   return phone ? phone.slice(0, 4) + '*****' + phone.slice(-4) : '';
