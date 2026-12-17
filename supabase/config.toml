@@ -440,3 +440,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.notify]
 verify_jwt = false
+[functions.content-preview]
+verify_jwt = false

@@ -8,6 +8,7 @@ const NAV = [
   { href: '/fulfilment', label: 'Fulfilment', roles: ['fulfilment'] },
   { href: '/catalogue', label: 'Catalogue', roles: ['catalogue_manager'] },
   { href: '/content', label: 'Content', roles: ['content_editor'] },
+  { href: '/settings', label: 'Settings', roles: ['admin'] },
 ] as const;
 
 export function Shell({ roles, email, children }: { roles: string[]; email: string | undefined; children: ReactNode }) {

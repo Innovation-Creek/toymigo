@@ -4,8 +4,9 @@ import type { Json } from '@toymigo/core/database';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { accraTime, contentStatus, fields, slugify, withSchedule } from '@/lib/form';
+import { accraTime, BANNER_PLACEMENTS, contentStatus, fields, slugify, withSchedule } from '@/lib/form';
 import { requireStaff, revalidateStorefront } from '@/lib/staff';
+import { dropImages, isFile, putImage } from '@/lib/storage';
 import type { ActionState } from '../orders/actions';
 
 const done = async (): Promise<ActionState> => {
@@ -30,7 +31,8 @@ export async function saveAnnouncement(_: ActionState, form: FormData): Promise<
 
 // ---- home composer ----
 // Only kinds the apps render today are offered; the others in home_section_kind wait for their renderers.
-const HOME_KINDS = ['category_tiles', 'product_rail'] as const;
+const HOME_KINDS = ['hero_carousel', 'category_tiles', 'product_rail'] as const;
+const NEW_SECTION_TITLE = { hero_carousel: 'Hero banners', category_tiles: 'Shop by ride', product_rail: 'New rail' } as const;
 
 export async function saveSection(_: ActionState, form: FormData): Promise<ActionState> {
   const { client } = await requireStaff('content_editor');
@@ -55,7 +57,7 @@ export async function addSection(_: ActionState, form: FormData): Promise<Action
   if (!kind.success) return { error: 'Pick a section type.' };
   const { data: last } = await client.from('home_sections').select('sort_order').order('sort_order', { ascending: false }).limit(1);
   const { error } = await client.from('home_sections').insert({
-    kind: kind.data, title: kind.data === 'product_rail' ? 'New rail' : 'Shop by ride', status: 'draft',
+    kind: kind.data, title: NEW_SECTION_TITLE[kind.data], status: 'draft',
     sort_order: (last?.[0]?.sort_order ?? 0) + 1, config: {},
   });
   return error ? { error: 'Could not add the section.' } : done();
@@ -120,4 +122,75 @@ export async function saveFaq(_: ActionState, form: FormData): Promise<ActionSta
   const row = { group_name: group, question, answer, sort_order: sortOrder, is_active: id ? !!active : true };
   const { error } = id ? await client.from('faqs').update(row).eq('id', id) : await client.from('faqs').insert(row);
   return error ? { error: 'Could not save the FAQ.' } : done();
+}
+
+// ---- banners (home hero carousel) ----
+const bannerInput = z.object({
+  id: z.guid().optional(), placement: z.enum(Object.keys(BANNER_PLACEMENTS) as [keyof typeof BANNER_PLACEMENTS]),
+  title: z.string().trim().max(120).optional(), alt: z.string().trim().min(1).max(200), linkUrl: link.optional(),
+  sortOrder: z.coerce.number().int().min(0).max(999), startsAt: accraTime.optional(), endsAt: accraTime.optional(), status,
+});
+
+export async function saveBanner(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('content_editor');
+  const input = bannerInput.safeParse(fields(form));
+  if (!input.success) return { error: 'Describe the image (alt text) and give a position; links start with / or https://.' };
+  const { id, placement, title, alt, linkUrl, sortOrder, startsAt, endsAt, status: s } = input.data;
+  if (startsAt && endsAt && endsAt <= startsAt) return { error: 'The end must be after the start.' };
+  const mobile = form.get('imageMobile');
+  const desktop = form.get('imageDesktop');
+  if (!id && !isFile(mobile)) return { error: 'Choose the phone-size image.' };
+
+  const { data: old } = id ? await client.from('banners').select('image_mobile_path, image_desktop_path').eq('id', id).single() : { data: null };
+  if (id && !old) return { error: 'Banner not found.' };
+  const uploaded: string[] = [];
+  const upload = async (file: FormDataEntryValue | null, size: string) => {
+    if (!isFile(file)) return undefined;
+    const up = await putImage(client, 'content-media', `banner-${placement}-${size}`, file);
+    if ('error' in up) throw new Error(up.error);
+    uploaded.push(up.path);
+    return up.path;
+  };
+  let mobilePath: string | undefined, desktopPath: string | undefined;
+  try {
+    mobilePath = await upload(mobile, 'mobile');
+    desktopPath = await upload(desktop, 'desktop');
+  } catch (e) {
+    await dropImages(client, 'content-media', uploaded);
+    return { error: `Sorry, ${e instanceof Error ? e.message : 'the image upload failed.'}` };
+  }
+  const row = {
+    placement, title: title ?? null, alt, link_url: linkUrl ?? null, sort_order: sortOrder,
+    starts_at: startsAt ?? null, ends_at: endsAt ?? null, status: s,
+    ...(mobilePath && { image_mobile_path: mobilePath }), ...(desktopPath && { image_desktop_path: desktopPath }),
+  };
+  const { error } = id ? await client.from('banners').update(row).eq('id', id)
+    : await client.from('banners').insert({ ...row, image_mobile_path: mobilePath ?? '' });
+  if (error) {
+    await dropImages(client, 'content-media', uploaded);
+    return { error: 'Could not save the banner.' };
+  }
+  await dropImages(client, 'content-media', [mobilePath && old?.image_mobile_path, desktopPath && old?.image_desktop_path]);
+  return done();
+}
+
+export async function clearBannerDesktop(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('content_editor');
+  const id = z.guid().safeParse(form.get('id'));
+  if (!id.success) return { error: 'Invalid request.' };
+  const { data: old } = await client.from('banners').select('image_desktop_path').eq('id', id.data).single();
+  const { error } = await client.from('banners').update({ image_desktop_path: null }).eq('id', id.data);
+  if (error) return { error: 'Could not remove the image.' };
+  await dropImages(client, 'content-media', [old?.image_desktop_path]);
+  return done();
+}
+
+export async function removeBanner(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('content_editor');
+  const id = z.guid().safeParse(form.get('id'));
+  if (!id.success) return { error: 'Invalid request.' };
+  const { data: b, error } = await client.from('banners').delete().eq('id', id.data).select('image_mobile_path, image_desktop_path').single();
+  if (error || !b) return { error: 'Could not remove the banner.' };
+  await dropImages(client, 'content-media', [b.image_mobile_path, b.image_desktop_path]);
+  return done();
 }

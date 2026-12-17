@@ -21,3 +21,6 @@ export function withSchedule<T extends { status: z.infer<typeof contentStatus>; 
   if (v.status === 'scheduled' && !v.publishAt) return null;
   return { status: v.status, publish_at: v.status === 'scheduled' ? v.publishAt ?? null : null };
 }
+
+/** Where banners show; only placements the apps render are offered. */
+export const BANNER_PLACEMENTS = { home_hero: 'Home hero' } as const;

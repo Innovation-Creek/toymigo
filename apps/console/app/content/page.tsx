@@ -7,7 +7,7 @@ import { addSection, saveAnnouncement, saveSection } from './actions';
 
 export const metadata = { title: 'Content' };
 
-const KIND_LABEL: Record<string, string> = { category_tiles: 'Category tiles', product_rail: 'Product rail' };
+const KIND_LABEL: Record<string, string> = { hero_carousel: 'Hero banners', category_tiles: 'Category tiles', product_rail: 'Product rail' };
 
 const StatusSelect = ({ value, label }: { value: string; label: string }) => (
   <Field label="Status">
@@ -57,7 +57,7 @@ export default async function Content() {
         })}
         <ActionForm action={addSection} className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
           <Field label="Add a section">
-            <select name="kind" className="field"><option value="product_rail">Product rail (from a collection)</option><option value="category_tiles">Category tiles</option></select>
+            <select name="kind" className="field"><option value="product_rail">Product rail (from a collection)</option><option value="category_tiles">Category tiles</option><option value="hero_carousel">Hero banners (from Banners)</option></select>
           </Field>
           <button className="btn">Add as draft</button>
         </ActionForm>

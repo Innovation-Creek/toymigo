@@ -2,7 +2,8 @@ import { listCategories, listCollection } from '@toymigo/api';
 import Link from 'next/link';
 import { ProductGrid } from '@/components/product-card';
 import { publicClient } from '@/lib/supabase/public';
-import { getHome } from '@toymigo/api';
+import { getHome, listBanners } from '@toymigo/api';
+import { HeroBanners } from '@/components/hero-banners';
 
 export const revalidate = 300;
 
@@ -13,6 +14,9 @@ export default async function Home() {
 
   const rendered = await Promise.all(sections.map(async (s) => {
     const config = (s.config ?? {}) as Record<string, unknown>;
+    if (s.kind === 'hero_carousel') {
+      return <HeroBanners key={s.id} banners={await listBanners(client, 'home_hero')} label={s.title ?? 'Featured'} />;
+    }
     if (s.kind === 'category_tiles') {
       return (
         <section key={s.id} aria-labelledby={`s-${s.id}`}>

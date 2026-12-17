@@ -13,3 +13,11 @@ export function publicClient(tags: string[] = ['catalogue', 'content']): Client 
     global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 300, tags } }) },
   }) as Client;
 }
+
+/** Same as publicClient but never cached: for staff previews of drafts. */
+export function uncachedClient(): Client {
+  return createClient(env.url, env.key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+  }) as Client;
+}

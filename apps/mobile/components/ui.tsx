@@ -10,6 +10,7 @@ import { supabaseUrl } from '@/lib/supabase';
 import { colors, fonts, shadow, ui } from '@/lib/theme';
 
 export const productImage = (path: string) => ({ uri: mediaUrl(supabaseUrl, 'product-media', path) });
+export const contentImage = (path: string) => ({ uri: mediaUrl(supabaseUrl, 'content-media', path) });
 
 /** Image tints the design cycles through for product thumbnails. */
 export const TINTS = [colors.tintBlue, colors.tintYellow, colors.tintGreen, colors.tintPeach];

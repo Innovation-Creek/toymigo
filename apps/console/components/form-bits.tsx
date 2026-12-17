@@ -41,10 +41,10 @@ export function SubNav({ items, current }: { items: { href: string; label: strin
 }
 
 export const CATALOGUE_NAV = [
-  { href: '/catalogue', label: 'Products' }, { href: '/catalogue/categories', label: 'Categories' }, { href: '/catalogue/collections', label: 'Collections' },
+  { href: '/catalogue', label: 'Products' }, { href: '/catalogue/categories', label: 'Categories' }, { href: '/catalogue/collections', label: 'Collections' }, { href: '/catalogue/brands', label: 'Brands' },
 ];
 export const CONTENT_NAV = [
-  { href: '/content', label: 'Home & announcements' }, { href: '/content/pages', label: 'Pages' }, { href: '/content/faqs', label: 'FAQs' },
+  { href: '/content', label: 'Home & announcements' }, { href: '/content/banners', label: 'Banners' }, { href: '/content/pages', label: 'Pages' }, { href: '/content/faqs', label: 'FAQs' },
 ];
 
 export const STATUS_TINT: Record<string, string> = {

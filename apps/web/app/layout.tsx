@@ -1,4 +1,4 @@
-import { getHome } from '@toymigo/api';
+import { getHome, getPublicSettings, toContacts } from '@toymigo/api';
 import type { Metadata, Viewport } from 'next';
 import { Fredoka, Outfit } from 'next/font/google';
 import Link from 'next/link';
@@ -18,7 +18,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#FFCD1F' };
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const { announcement } = await getHome(publicClient()).catch(() => ({ announcement: null }));
+  const client = publicClient();
+  // The shell still renders if content can't load; pages report their own errors.
+  const failed = (what: string) => (e: unknown) => { console.error(`layout: ${what} failed`, e instanceof Error ? e.message : e); };
+  const [home, settings] = await Promise.all([getHome(client).catch(failed('home')), getPublicSettings(client).catch(failed('settings'))]);
+  const announcement = home?.announcement ?? null;
+  const contacts = toContacts(settings ?? {});
   return (
     <html lang="en-GH" className={`${fredoka.variable} ${outfit.variable}`}>
       <body className="min-h-screen">
@@ -30,7 +35,14 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
             <Link href="/info/delivery">Delivery</Link><Link href="/info/about">About</Link>
             <Link href="/info/terms">Terms</Link><Link href="/info/privacy">Privacy</Link>
           </nav>
-          ToyMigo is owned and operated by Direct Source Africa Limited.
+          {(contacts.supportPhone || contacts.supportEmail) && (
+            <p className="mb-2">
+              Need help? {contacts.supportPhone && <a href={`tel:${contacts.supportPhone}`} className="font-semibold">{contacts.supportPhone}</a>}
+              {contacts.supportPhone && contacts.supportEmail && ' · '}
+              {contacts.supportEmail && <a href={`mailto:${contacts.supportEmail}`} className="font-semibold">{contacts.supportEmail}</a>}
+            </p>
+          )}
+          ToyMigo is owned and operated by {contacts.companyName ?? 'Direct Source Africa Limited'}.
         </footer>
       </body>
     </html>
