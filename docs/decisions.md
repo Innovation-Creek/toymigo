@@ -24,12 +24,13 @@ Add new decisions at the bottom of the relevant table. When an open decision is 
 | AD-16 | OD-10 settled: carriers hidden past their size/weight limits; none left → staff quote | Approved as recommended, 2026-11-07 | Freight by default |
 | AD-17 | Mobile app uses the design canvas's five tabs (Home, Search, Wishlist, Cart, Profile) | Matches the approved design, 2026-11-07 | Four tabs in apps/mobile/CLAUDE.md |
 | AD-18 | In-app Notifications screen reads `notifications` rows (`read_at` for read state) | One table for queue + inbox, 2026-11-07 | Separate inbox table |
+| AD-19 | OD-11 settled: price-drop and back-in-stock alerts in Phase 4, one-shot rows in `product_alerts` | Approved as recommended (session pre-approval), 2026-12-17 | Drop alerts |
+| AD-20 | OD-12 settled: no gift reminder in v1 (no birthdays stored) | Approved as recommended (session pre-approval), 2026-12-17 | Month only, or a consent flow |
+| AD-21 | OD-13 settled: same-day Yango only in v1; no scheduled delivery | Approved as recommended (session pre-approval), 2026-12-17 | Scheduled Yango delivery |
 
 ## Open
 
 | # | Decision needed | Options | Recommendation |
 | --- | --- | --- | --- |
 | OD-7 | Returns and refunds policy | Window, condition, return delivery cost | Needed before checkout build |
-| OD-11 | Price-drop / back-in-stock alerts (design screen "Create Alert") | Build in Phase 4, or drop | Phase 4 with an `alerts` table |
-| OD-12 | "Gift reminder" stores a child's birthday, which docs/security.md rules out | Drop, store month only, or consent flow | Drop for v1 |
-| OD-13 | Scheduled Yango delivery (design checkout "Schedule delivery") | Build, or same-day only | Same-day only in v1 |
+| OD-14 | Loyalty programme | Points per cedi, redemption rate, expiry; or none | None yet: needs a business decision before any build |

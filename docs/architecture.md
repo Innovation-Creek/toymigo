@@ -90,5 +90,22 @@ toymigo/
 | `paystack-webhook` | Paystack | Verifies signature, re-verifies transaction, marks order paid |
 | `payments-reconcile` | pg_cron (10 min) | Verifies pending payments with Paystack; releases expired reservations |
 | `delivery-dispatch` | Console (fulfilment) | Books the order's carrier via the adapter |
-| `delivery-sync` | pg_cron / Yango callback | Pulls status from carriers and updates deliveries and orders |
-| `notify` | Queue | Sends push, SMS and email |
+| `delivery-sync` | pg_cron (2 min) / Yango callback | Pulls status from carriers and updates deliveries and orders |
+| `refund-process` | Console (on approval), pg_cron (each minute) | Sends approved refunds to Paystack and polls them until settled |
+| `notify` | pg_cron (each minute) | Sends queued push, SMS and email |
+
+pg_cron calls these four through `jobs.call_function()` with pg_net. Each environment needs two Vault secrets, set once in the SQL editor; until they exist the jobs do nothing:
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co/functions/v1', 'functions_url');
+select vault.create_secret('<same value as the CRON_SECRET function secret>', 'cron_secret');
+```
+
+Enable pg_cron and pg_net (Dashboard → Database → Extensions) **before** the first deploy. If the migrations ran without them they print a warning and schedule nothing; after enabling them, schedule the jobs once by hand and check `select jobname, schedule from cron.job;` lists all four:
+
+```sql
+select cron.schedule('payments-reconcile', '*/10 * * * *', 'select jobs.call_function(''payments-reconcile'')');
+select cron.schedule('notify', '* * * * *', 'select jobs.call_function(''notify'')');
+select cron.schedule('delivery-sync', '*/2 * * * *', 'select jobs.call_function(''delivery-sync'')');
+select cron.schedule('refund-process', '* * * * *', 'select jobs.call_function(''refund-process'')');
+```

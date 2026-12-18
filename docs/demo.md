@@ -46,4 +46,5 @@ The admin enrols an authenticator app (TOTP) on first console sign-in; the conso
 pnpm lint && pnpm typecheck && pnpm test   # unit tests
 supabase test db                            # pgTAP: RLS, money, stock, state machine
 pnpm e2e                                    # HTTP end-to-end checkout (needs functions running)
+pnpm load                                   # checkout load test (LOAD_USERS, LOAD_SECONDS; staging needs LOAD_ALLOW_HOST=<its host>; reset the demo after)
 ```

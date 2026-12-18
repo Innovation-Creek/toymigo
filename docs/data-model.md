@@ -22,6 +22,7 @@ Five domains in one Postgres database. Orders copy product names, prices and add
 | `collections`, `collection_items` | `kind` (manual / rule), `rules` (jsonb) | Rules: age range, price cap, new, on sale |
 | `reviews` | `product_id`, `user_id`, `rating`, `status` | Only verified buyers; moderated |
 | `wishlists` | `user_id`, `product_id` | |
+| `product_alerts` | `user_id`, `product_id`, `kind` (`price_drop`, `back_in_stock`) | One-shot: the variant trigger queues a notification and deletes the row |
 
 ### Content (CMS)
 | Table | Key columns |

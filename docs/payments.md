@@ -37,7 +37,14 @@ sequenceDiagram
 5. Mark the event processed. On processing error return 500 so Paystack retries; the stored event is reprocessed.
 6. Enqueue receipt notifications (SMS + push).
 
-Also handle `refund.processed` / `refund.failed` to update `refunds` and `payments`.
+## Refunds
+
+1. Support (with MFA) requests a refund on the order page. A trigger caps it at the payment amount minus refunds not rejected or failed, and only for `on_hold`, `paid`, `delivery_failed`, `delivered` or `cancelled` orders.
+2. While the order's refunds add up to no more than `site_settings.refund_approval_threshold_pesewas`, a request is approved at once; past it (counting earlier refunds, so splitting doesn't help) an Admin approves or rejects it. Staff refunding their own order always need an Admin.
+3. `refund-process` (called by the console on approval, and by pg_cron each minute) claims each approved refund, calls Paystack `POST /refund`, and then polls `GET /refund/:id` until it is `processed` or `failed`. Refund webhooks are not needed: status is always re-read from Paystack.
+4. A definite Paystack rejection marks the refund `failed` (staff can request again). A timeout or unreadable answer leaves it `processing`, so money is never sent twice. After 30 minutes the order page shows an Admin "It was refunded" / "It failed" buttons (`resolve_refund()`) to record what the Paystack dashboard shows.
+5. Once refunds that are not rejected or failed cover the whole payment, the order can no longer be packed or shipped (`block_shipping_refunded` trigger). Partial refunds still ship.
+5. When processed refunds cover the whole payment the order becomes `refunded`, which queues the customer's "Refund sent" notification. Partial refunds leave the order status alone.
 
 ## Reconciliation (`payments-reconcile`, every 10 minutes)
 
@@ -53,7 +60,7 @@ Also handle `refund.processed` / `refund.failed` to update `refunds` and `paymen
 | Webhook late or lost | Reconciliation job catches it |
 | Duplicate webhook | No-op via `webhook_events` |
 | Amount mismatch | `on_hold`, staff alerted, no stock committed |
-| Refund approved | Paystack refund API from a function; records updated |
+| Refund approved | `refund-process` calls the Paystack refund API; status polled until settled |
 
 ## Notes
 
