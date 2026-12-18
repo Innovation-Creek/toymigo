@@ -1102,6 +1102,42 @@ export type Database = {
           },
         ];
       };
+      product_alerts: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: Database['public']['Enums']['alert_kind'];
+          product_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: Database['public']['Enums']['alert_kind'];
+          product_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['alert_kind'];
+          product_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'product_alerts_product_id_fkey';
+            columns: ['product_id'];
+            isOneToOne: false;
+            referencedRelation: 'products';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       product_categories: {
         Row: {
           category_id: string;
@@ -1687,6 +1723,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      erase_customer_data: { Args: { p_user: string }; Returns: string };
       has_role: { Args: { wanted: Database['public']['Enums']['staff_role'] }; Returns: boolean };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       mark_order_paid: {
@@ -1721,8 +1758,21 @@ export type Database = {
         Returns: undefined;
       };
       release_expired_reservations: { Args: Record<PropertyKey, never>; Returns: number };
+      resolve_refund: {
+        Args: { p_processed: boolean; p_provider_refund_id: string; p_refund_id: string };
+        Returns: undefined;
+      };
+      sales_report: { Args: { p_days?: number }; Returns: Json };
+      save_cart: {
+        Args: { p_lines: Json; p_merge?: boolean };
+        Returns: {
+          quantity: number;
+          variant_id: string;
+        }[];
+      };
     };
     Enums: {
+      alert_kind: 'price_drop' | 'back_in_stock';
       booking_mode: 'api' | 'staff';
       collection_kind: 'manual' | 'rule';
       content_status: 'draft' | 'scheduled' | 'published' | 'archived';
@@ -1877,6 +1927,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      alert_kind: ['price_drop', 'back_in_stock'],
       booking_mode: ['api', 'staff'],
       collection_kind: ['manual', 'rule'],
       content_status: ['draft', 'scheduled', 'published', 'archived'],

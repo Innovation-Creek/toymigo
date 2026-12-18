@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(19);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -63,6 +63,20 @@ select is((select count(*) from public.notifications)::int, 0, 'customer cannot 
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 select is((select count(*) from storage.objects where name like 'test-%')::int, 0, 'anon cannot list image files');
+
+reset role;
+-- Scheduled queue workers
+select set_eq(
+  $$select jobname from cron.job where jobname in ('payments-reconcile', 'notify', 'delivery-sync')$$,
+  array['payments-reconcile', 'notify', 'delivery-sync'], 'queue workers are scheduled');
+delete from vault.secrets where name in ('functions_url', 'cron_secret');
+select is(jobs.call_function('notify'), null::bigint, 'without Vault secrets the job sends nothing');
+set local role authenticated;
+select throws_ok($$select jobs.call_function('notify')$$, '42501', null, 'customers cannot trigger queue workers');
+reset role;
+set local role anon;
+select throws_ok($$select jobs.call_function('notify')$$, '42501', null, 'anonymous users cannot trigger queue workers');
+reset role;
 
 select * from finish();
 rollback;
