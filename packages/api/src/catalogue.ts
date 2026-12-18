@@ -1,3 +1,4 @@
+import type { ChildAgeGroup } from './account.ts';
 import { must, type Client } from './client.ts';
 
 const PRODUCT_CARD = `id, slug, name, featured, specs, created_at,
@@ -66,6 +67,8 @@ export interface ProductFilters {
   categorySlug?: string; query?: string; limit?: number; sort?: ProductSort;
   seats?: number[]; batteryVoltages?: number[]; features?: string[]; colours?: string[];
   minPesewas?: number; maxPesewas?: number;
+  /** Children's age groups from the profile: only ride-ons that suit at least one. */
+  ageGroups?: readonly ChildAgeGroup[];
 }
 
 /** Popular = featured first (stable), newest = latest first, price = cheapest first. Returns a new array. */
@@ -74,6 +77,18 @@ export function sortCards(cards: ProductCard[], sort: ProductSort = 'popular'): 
   if (sort === 'price') return out.sort((a, b) => a.pricePesewas - b.pricePesewas);
   if (sort === 'newest') return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return out.sort((a, b) => Number(b.featured) - Number(a.featured));
+}
+
+// Each profile age group in months, inclusive. "9+" is open-ended.
+const AGE_GROUP_MONTHS: Record<ChildAgeGroup, [number, number]> = { '1-2': [12, 35], '3-5': [36, 71], '6-8': [72, 107], '9+': [108, 1200] };
+
+/** PostgREST or-filter: products whose age range overlaps any of the groups; null when there are none. */
+export function ageGroupFilter(groups: readonly ChildAgeGroup[]): string | null {
+  if (groups.length === 0) return null;
+  return groups.map((g) => {
+    const [min, max] = AGE_GROUP_MONTHS[g];
+    return `and(or(age_min_months.lte.${max},age_min_months.is.null),or(age_max_months.gte.${min},age_max_months.is.null))`;
+  }).join(',');
 }
 
 export async function listProducts(client: Client, opts: ProductFilters = {}) {
@@ -88,6 +103,8 @@ export async function listProducts(client: Client, opts: ProductFilters = {}) {
     const term = opts.query.replace(/[%_,()]/g, ' ').trim().slice(0, 60);
     if (term) q = q.or(`name.ilike.%${term}%,specs->>model.ilike.%${term}%`);
   }
+  const ages = ageGroupFilter(opts.ageGroups ?? []);
+  if (ages) q = q.or(ages);
   if (opts.seats?.length) q = q.in('specs->>seats', opts.seats.map(String));
   if (opts.batteryVoltages?.length) q = q.in('battery_voltage', opts.batteryVoltages);
   if (opts.features?.length) q = q.filter('specs->features', 'cs', JSON.stringify(opts.features));
@@ -126,7 +143,7 @@ export async function getProduct(client: Client, slug: string) {
       battery_voltage, charge_time_hours, assembly_required, safety_notes,
       product_variants(id, sku, colour, price_pesewas, compare_at_pesewas, stock_on_hand, stock_reserved, archived_at),
       product_media(storage_path, alt, sort_order, variant_id),
-      reviews(rating, body, created_at)`)
+      reviews(rating, body, status, created_at)`)
     .eq('slug', slug).maybeSingle();
   if (error) throw new Error(error.message);
   if (!row) return null;
@@ -143,7 +160,8 @@ export async function getProduct(client: Client, slug: string) {
     })),
     media: [...row.product_media].sort((a, b) => a.sort_order - b.sort_order)
       .map((m) => ({ path: m.storage_path, alt: m.alt, variantId: m.variant_id })),
-    reviews: row.reviews,
+    // RLS also returns the viewer's own pending review; only approved ones are public.
+    reviews: row.reviews.filter((r) => r.status === 'approved').map(({ rating, body, created_at }) => ({ rating, body, created_at })),
   };
 }
 export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;

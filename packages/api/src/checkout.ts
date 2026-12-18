@@ -4,7 +4,8 @@ import {
   checkoutCreateResponseSchema, deliveryOptionsResponseSchema, errorResponseSchema,
   type CheckoutCreateRequest, type DeliveryOptionsRequest,
 } from '@toymigo/core';
-import type { Client } from './client.ts';
+import type { SavedCartLine } from './cart-sync.ts';
+import { must, type Client } from './client.ts';
 
 export class CheckoutError extends Error {
   constructor(public code: string, message: string) { super(message); }
@@ -25,4 +26,18 @@ export async function getDeliveryOptions(client: Client, req: DeliveryOptionsReq
 
 export async function createCheckout(client: Client, req: CheckoutCreateRequest) {
   return checkoutCreateResponseSchema.parse(await invoke(client, 'checkout-create', { ...req }));
+}
+
+/**
+ * Saves the signed-in customer's cart and returns what was stored. merge=true (at sign-in)
+ * combines it with the saved cart; otherwise it replaces it. Hidden or unknown items are dropped.
+ */
+export async function saveCart(client: Client, lines: SavedCartLine[], merge = false): Promise<SavedCartLine[]> {
+  const rows = must(await client.rpc('save_cart', { p_lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })), p_merge: merge }));
+  return rows.map((r) => ({ variantId: r.variant_id, quantity: r.quantity }));
+}
+
+/** Deletes the signed-in customer's account (account-delete). Throws CheckoutError with a readable message. */
+export async function deleteAccount(client: Client): Promise<void> {
+  await invoke(client, 'account-delete', {});
 }
