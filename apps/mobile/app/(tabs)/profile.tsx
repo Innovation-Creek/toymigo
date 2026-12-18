@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BellIcon, CardIcon, CartIcon, ChevronIcon, HelpIcon, PinIcon, SettingsIcon } from '@/components/icons';
 import { Avatar, CircleButton, IconTile, ListCard, PrimaryButton } from '@/components/ui';
 import { useData, useSession } from '@/lib/hooks';
+import { signOut } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, tiles, ui } from '@/lib/theme';
 
@@ -87,7 +88,7 @@ export default function Profile() {
         </ListCard>
 
         {session && (
-          <Pressable accessibilityRole="button" onPress={() => void supabase.auth.signOut()} style={{ alignItems: 'center', padding: 14 }}>
+          <Pressable accessibilityRole="button" onPress={() => void signOut()} style={{ alignItems: 'center', padding: 14 }}>
             <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.brandOrangeText }}>Log out</Text>
           </Pressable>
         )}
