@@ -4,3 +4,6 @@ export * from './catalogue.ts';
 export * from './content.ts';
 export * from './account.ts';
 export * from './checkout.ts';
+export * from './cart-sync.ts';
+export * from './reviews.ts';
+export * from './alerts.ts';

@@ -2,7 +2,7 @@
 import { toE164Ghana } from '@toymigo/api';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { cedis, fields } from '@/lib/form';
+import { accraTime, cedis, fields } from '@/lib/form';
 import { requireStaff, revalidateStorefront } from '@/lib/staff';
 import type { ActionState } from '../orders/actions';
 
@@ -56,4 +56,44 @@ export async function saveRate(_: ActionState, form: FormData): Promise<ActionSt
   const { error } = await client.from('carrier_rates')
     .update({ fee_pesewas: fee, est_days_min: input.data.daysMin, est_days_max: input.data.daysMax }).eq('id', input.data.id);
   return error ? { error: 'Could not save the rate.' } : done();
+}
+
+const promoInput = z.object({
+  id: z.guid().optional(),
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/).optional(),
+  kind: z.enum(['percent', 'fixed']),
+  value: z.string().trim(),
+  minSubtotal: z.string().trim().optional(),
+  maxUses: z.coerce.number().int().positive().optional(),
+  startsAt: accraTime.optional(),
+  endsAt: accraTime.optional(),
+  isActive: z.enum(['true', 'false']).optional(),
+});
+
+/** Create a promo code (code required) or edit one (id; the code itself never changes). */
+export async function savePromotion(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = promoInput.safeParse(fields(form));
+  if (!input.success) return { error: 'Check the code (3–20 letters or numbers), type and value.' };
+  const v = input.data;
+  const code = v.code;
+  if (!v.id && !code) return { error: 'Enter a code of 3–20 letters or numbers.' };
+  // Percent is a whole number 1–100; fixed is an amount in cedis stored as pesewas.
+  const value = v.kind === 'percent' ? Number(v.value) : cedis(v.value);
+  if (value === null || !Number.isInteger(value) || value <= 0 || (v.kind === 'percent' && value > 100)) {
+    return { error: v.kind === 'percent' ? 'Enter a percentage from 1 to 100.' : 'Enter the discount like 50.00' };
+  }
+  const minSubtotal = v.minSubtotal ? cedis(v.minSubtotal) : 0;
+  if (minSubtotal === null || minSubtotal < 0) return { error: 'Enter the minimum order like 500.00, or leave it blank.' };
+  if (v.startsAt && v.endsAt && v.endsAt <= v.startsAt) return { error: 'The end must be after the start.' };
+  const row = {
+    kind: v.kind, value, min_subtotal_pesewas: minSubtotal, max_uses: v.maxUses ?? null,
+    starts_at: v.startsAt ?? null, ends_at: v.endsAt ?? null, is_active: v.isActive !== 'false',
+  };
+  const { error } = v.id
+    ? await client.from('promotions').update(row).eq('id', v.id)
+    : await client.from('promotions').insert({ ...row, code: code ?? '' });
+  if (error) return { error: error.code === '23505' ? 'That code already exists.' : 'Could not save the promo code.' };
+  revalidatePath('/settings/promotions');
+  return { ok: true };
 }

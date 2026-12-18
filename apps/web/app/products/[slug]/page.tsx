@@ -1,10 +1,11 @@
-import { getProduct } from '@toymigo/api';
+import { getProduct, reviewSummary } from '@toymigo/api';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { AddToCart } from '@/components/add-to-cart';
 import { Blocks } from '@/components/blocks';
 import { CheckIcon } from '@/components/icons';
+import { ReviewForm } from '@/components/review-form';
 import { env } from '@/lib/env';
 import { productImage } from '@/lib/media';
 import { publicClient } from '@/lib/supabase/public';
@@ -30,12 +31,14 @@ export default async function ProductPage({ params }: PageProps<'/products/[slug
     ['Max rider', p.maxRiderWeightKg ? `${p.maxRiderWeightKg} kg` : null],
     ['Assembly', p.assemblyRequired ? 'Some assembly needed' : 'Ready to ride'],
   ].filter(([, v]) => v);
+  const summary = reviewSummary(p.reviews);
   const cheapest = Math.min(...p.variants.map((v) => v.pricePesewas));
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, sku: p.model ?? undefined,
     image: p.media.map((m) => productImage(m.path)),
     offers: { '@type': 'Offer', priceCurrency: 'GHS', price: (cheapest / 100).toFixed(2), url: `${env.siteUrl}/products/${p.slug}`,
       availability: p.variants.some((v) => v.available > 0) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' },
+    ...(summary.average !== null ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: summary.average, reviewCount: summary.count } } : {}),
   };
 
   return (
@@ -60,6 +63,21 @@ export default async function ProductPage({ params }: PageProps<'/products/[slug
         </dl>
         {p.description && <Blocks blocks={[{ id: 'd', type: 'rich_text', props: { doc: p.description } }]} />}
         {p.safetyNotes && <p className="rounded-2xl bg-tint-yellow p-4 text-sm"><strong>Safety: </strong>{p.safetyNotes}</p>}
+        <section aria-labelledby="reviews" className="flex flex-col gap-3">
+          <h2 id="reviews" className="text-xl font-semibold">
+            Reviews{summary.average !== null && <span className="ml-2 text-base font-normal text-ink-subtle">{summary.average} out of 5 · {summary.count} review{summary.count === 1 ? '' : 's'}</span>}
+          </h2>
+          {p.reviews.length === 0 && <p className="text-sm text-ink-subtle">No reviews yet.</p>}
+          <ul className="flex flex-col gap-2">
+            {p.reviews.map((r, i) => (
+              <li key={i} className="rounded-2xl bg-surface p-3 text-sm">
+                <p><span aria-hidden className="text-brand-orange">{'★'.repeat(r.rating)}</span><span className="sr-only">{r.rating} out of 5</span> <span className="text-ink-subtle">· Verified buyer · {new Date(r.created_at).toLocaleDateString('en-GH')}</span></p>
+                {r.body && <p className="mt-1">{r.body}</p>}
+              </li>
+            ))}
+          </ul>
+          <ReviewForm productId={p.id} slug={p.slug} />
+        </section>
       </div>
     </div>
   );

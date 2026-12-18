@@ -1,4 +1,4 @@
-import { getHome, getProfile, listBanners, listCategories, listCollection, listNotifications } from '@toymigo/api';
+import { getHome, getProfile, listBanners, listCategories, listCollection, listNotifications, listProducts, CHILD_AGE_GROUPS, type ChildAgeGroup } from '@toymigo/api';
 import { router } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
@@ -37,7 +37,12 @@ export default function Home() {
   const me = useData(async () => {
     if (!session) return null;
     const [profile, notes] = await Promise.all([getProfile(supabase), listNotifications(supabase)]);
-    return { name: profile?.full_name ?? session.user.email ?? null, unread: notes.filter((n) => !n.read_at).length };
+    const ageGroups = (profile?.child_age_groups ?? []).filter((g): g is ChildAgeGroup => (CHILD_AGE_GROUPS as readonly string[]).includes(g));
+    // Suggestions are a bonus: the home screen still loads without them.
+    const forKids = ageGroups.length
+      ? await listProducts(supabase, { ageGroups, limit: 4 }).catch((e: unknown) => { console.warn('suggestions failed', e instanceof Error ? e.message : e); return []; })
+      : [];
+    return { name: profile?.full_name ?? session.user.email ?? null, unread: notes.filter((n) => !n.read_at).length, forKids };
   }, [session?.user.id]);
   const total = data?.categories.reduce((n, c) => n + c.productCount, 0) ?? 0;
   const browseAll = () => { setFilters({ category: undefined }); router.navigate('/search'); };
@@ -104,6 +109,10 @@ export default function Home() {
               );
             })}
           </View>
+          {!!me.data?.forKids.length && (<>
+            <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>Picked for your little ones</Text>
+            <Grid items={me.data.forKids} render={(p, i) => <ProductTile product={p} index={i} saved={wishlist.has(p.id)} onToggleSave={() => void wishlist.toggle(p.id)} />} />
+          </>)}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>{data.railTitle}</Text>
             <Pressable onPress={browseAll} accessibilityRole="link" hitSlop={10}><Text style={[ui.muted, { color: colors.inkSubtle }]}>View all</Text></Pressable>

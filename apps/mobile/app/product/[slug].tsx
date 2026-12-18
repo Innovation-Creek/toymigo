@@ -5,6 +5,8 @@ import { useState, type ComponentType } from 'react';
 import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackIcon, BatteryIcon, BoltIcon, CartIcon, HeartIcon, MusicIcon, RemoteIcon, SeatIcon, ShieldIcon, ShockIcon, StarIcon } from '@/components/icons';
+import { ProductAlert } from '@/components/product-alert';
+import { Reviews } from '@/components/reviews';
 import { CircleButton, ErrorText, Loading, PrimaryButton, Stepper, colourHex, productImage } from '@/components/ui';
 import { useCart } from '@/lib/cart';
 import { useData } from '@/lib/hooks';
@@ -107,6 +109,7 @@ export default function Product() {
               </View>
             </View>
           )}
+          <ProductAlert productId={p.id} soldOut={p.variants.every((v) => v.available === 0)} />
 
           {strip.some(([, , v]) => v) && (
             <View accessibilityLabel="Specifications" style={{ flexDirection: 'row', backgroundColor: colors.cream, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 6 }}>
@@ -125,6 +128,8 @@ export default function Product() {
               {[p.maxRiderWeightKg ? `Max rider ${p.maxRiderWeightKg} kg.` : null, p.safetyNotes].filter(Boolean).join(' ')}
             </Text>
           )}
+
+          <Reviews productId={p.id} reviews={p.reviews} />
         </View>
       </ScrollView>
 

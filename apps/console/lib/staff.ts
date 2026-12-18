@@ -31,13 +31,16 @@ export async function revalidateStorefront(tags: ('catalogue' | 'content')[]) {
   }).catch((e) => console.error('storefront revalidate failed', e instanceof Error ? e.message : e));
 }
 
-/** A 15-minute storefront link showing the saved draft; null when preview isn't configured. */
-export async function previewUrl(target: PreviewTarget) {
-  const url = process.env.WEB_URL;
+/**
+ * A 15-minute link showing the saved draft: on the website, or in the app (toymigo://, for staff
+ * opening the console on their phone). Null when preview isn't configured.
+ */
+export async function previewUrl(target: PreviewTarget, where: 'web' | 'app' = 'web') {
+  const base = where === 'app' ? 'toymigo:/' : process.env.WEB_URL;
   const secret = process.env.PREVIEW_SECRET;
-  if (!url || !secret) return null;
+  if (!base || !secret) return null;
   try {
-    return `${url}/preview/${await signPreviewToken(secret, target, new Date())}`;
+    return `${base}/preview/${await signPreviewToken(secret, target, new Date())}`;
   } catch (e) {
     // A misconfigured secret hides the button rather than breaking the editor.
     console.error('preview link unavailable', e instanceof Error ? e.message : e);

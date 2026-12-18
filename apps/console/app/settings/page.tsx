@@ -1,7 +1,7 @@
 import { CARRIER_LABELS, GHANA_REGIONS, formatGHS, type CarrierCode } from '@toymigo/core';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
-import { Field } from '@/components/form-bits';
+import { Field, SETTINGS_NAV, SubNav } from '@/components/form-bits';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
 import { saveContacts, saveRate, saveRefundThreshold } from './actions';
@@ -27,6 +27,7 @@ export default async function Settings({ searchParams }: PageProps<'/settings'>)
   return (
     <Shell roles={roles} email={user.email}>
       <h1 className="text-2xl font-bold">Settings</h1>
+      <SubNav items={SETTINGS_NAV} current="/settings" />
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-bold">Contacts</h2>

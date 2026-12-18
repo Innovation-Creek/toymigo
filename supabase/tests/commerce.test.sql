@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -109,6 +109,8 @@ select throws_ok($$select public.create_order('00000000-0000-0000-0000-000000000
   '42501', null, 'customer cannot call create_order');
 select lives_ok($$insert into public.reviews (product_id, user_id, rating) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 5)$$,
   'verified buyer can post a review');
+update public.reviews set status = 'approved' where user_id = '00000000-0000-0000-0000-00000000000a';
+select is((select status::text from public.reviews where user_id = '00000000-0000-0000-0000-00000000000a'), 'pending', 'customer cannot approve their own review');
 
 -- Fulfilment staff with MFA
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated","aal":"aal2"}', true);
@@ -122,6 +124,7 @@ select throws_ok($$select public.adjust_stock('20000000-0000-0000-0000-000000000
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select public.adjust_stock('20000000-0000-0000-0000-000000000001', 5, 'restock', 'delivery from supplier')$$,
   'catalogue manager can restock');
+select lives_ok($$update public.reviews set status = 'approved' where user_id = '00000000-0000-0000-0000-00000000000a'$$, 'catalogue manager approves a review');
 
 select * from finish();
 rollback;

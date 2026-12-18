@@ -6,6 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CartSync } from '@/components/cart-sync';
+import { PushSetup } from '@/components/push-setup';
 import { colors } from '@/lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -18,6 +20,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       {/* Screens draw their own header (round back button + title), as in the design canvas. */}
+      <CartSync />
+      <PushSetup />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
         <Stack.Screen name="filters" options={{ presentation: 'modal' }} />
       </Stack>

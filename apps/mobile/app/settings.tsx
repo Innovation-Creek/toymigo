@@ -1,11 +1,13 @@
-import { getProfile, listAddresses, updateProfile } from '@toymigo/api';
+import { deleteAccount, getProfile, listAddresses, updateProfile } from '@toymigo/api';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { ChevronIcon } from '@/components/icons';
 import { ErrorText, ListCard, Screen, ScreenHeader, SectionLabel } from '@/components/ui';
 import { useData } from '@/lib/hooks';
+import { useCart } from '@/lib/cart';
+import { signOut } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, ui } from '@/lib/theme';
 
@@ -40,6 +42,24 @@ export default function Settings() {
     return { profile, addresses: addresses.length };
   });
   const [saveError, setSaveError] = useState<string | null>(null);
+  const confirmDelete = () => Alert.alert(
+    'Delete your account?',
+    'Your profile, addresses, wishlist and reviews are deleted now. Past orders are kept for our tax records. This cannot be undone.',
+    [
+      { text: 'Keep my account', style: 'cancel' },
+      {
+        text: 'Delete', style: 'destructive', onPress: () => {
+          deleteAccount(supabase)
+            .then(async () => {
+              useCart.getState().clear();
+              await supabase.auth.signOut();
+              router.replace('/(tabs)/profile');
+            })
+            .catch((e: unknown) => Alert.alert('Account not deleted', e instanceof Error ? e.message : 'Please try again.'));
+        },
+      },
+    ],
+  );
   const setOffers = async (v: boolean) => {
     setSaveError(null);
     try { await updateProfile(supabase, { marketingOptIn: v }); reload(); } catch { setSaveError('Could not save. Please try again.'); }
@@ -81,9 +101,14 @@ export default function Settings() {
           <Row key="p" label="Privacy policy" href="/info/privacy" />,
         ]}</ListCard>
 
-        <Pressable accessibilityRole="button" onPress={() => { void supabase.auth.signOut(); router.replace('/(tabs)/profile'); }} style={{ alignItems: 'center', padding: 14 }}>
+        <Pressable accessibilityRole="button" onPress={() => { void signOut(); router.replace('/(tabs)/profile'); }} style={{ alignItems: 'center', padding: 14 }}>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.brandOrangeText }}>Log out</Text>
         </Pressable>
+        {data && (
+          <Pressable accessibilityRole="button" accessibilityHint="Asks you to confirm first" onPress={confirmDelete} style={{ alignItems: 'center', padding: 14 }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: colors.inkMuted }}>Delete my account</Text>
+          </Pressable>
+        )}
         <View style={{ alignItems: 'center', gap: 2 }}>
           <Text style={ui.small}>ToyMigo is owned and operated by</Text>
           <Text style={[ui.small, { fontFamily: fonts.semibold, color: colors.inkMuted }]}>Direct Source Africa Limited</Text>

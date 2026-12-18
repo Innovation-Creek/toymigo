@@ -1,8 +1,11 @@
 import { CARRIER_LABELS, formatGHS, type CarrierCode } from '@toymigo/core';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { CheckIcon, CloseIcon, TruckIcon } from '@/components/icons';
 import { PrimaryButton, Screen } from '@/components/ui';
+import { useSession } from '@/lib/hooks';
+import { registerForPush } from '@/lib/push';
 import { useLiveOrder } from '@/lib/use-order';
 import { colors, fonts, ui } from '@/lib/theme';
 
@@ -14,9 +17,15 @@ export default function PaymentComplete() {
   const { order: id } = useLocalSearchParams<{ order?: string }>();
   const valid = !!id && /^[0-9a-f-]{36}$/i.test(id);
   const { order, missing } = useLiveOrder(valid ? id : undefined);
+  const userId = useSession()?.user.id;
+  const paid = order && PAID.has(order.status);
+  // Ask for notifications when they clearly help: right after paying, for delivery updates.
+  useEffect(() => {
+    if (!paid || !userId) return;
+    registerForPush(userId, true).catch((e: unknown) => console.warn('push registration failed', e instanceof Error ? e.message : e));
+  }, [paid, userId]);
   if (!valid || missing) return <Redirect href="/orders" />;
 
-  const paid = order && PAID.has(order.status);
   const failed = order && (order.status === 'payment_failed' || order.status === 'cancelled');
   const carrier = order ? CARRIER_LABELS[order.carrier_code as CarrierCode] : '';
   const payment = order?.payments.find((p) => p.status === 'success') ?? order?.payments[0];

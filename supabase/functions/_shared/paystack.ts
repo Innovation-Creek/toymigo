@@ -73,3 +73,35 @@ export function newReference(orderNumber: string): string {
   const suffix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
   return `${orderNumber}-${suffix}`;
 }
+
+/** Paystack answered and said no, so nothing was created (unlike a timeout, which is unknown). */
+export class PaystackRejected extends Error {}
+
+export type RefundState = 'processing' | 'processed' | 'failed';
+const refundState = (s: string): RefundState => (s === 'processed' ? 'processed' : s === 'failed' ? 'failed' : 'processing');
+
+/** POST /refund. The stub "processor" refunds at once. */
+export async function createRefund(reference: string, amountPesewas: number): Promise<{ id: string; state: RefundState }> {
+  if (isStub()) return { id: `stub-refund-${crypto.randomUUID()}`, state: 'processed' };
+  const res = await fetch(`${API}/refund`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${secret()}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transaction: reference, amount: amountPesewas }),
+  });
+  if (res.status >= 500) throw new Error(`paystack refund error: ${res.status}`); // outcome unknown
+  const body = await res.json().catch(() => null);
+  // A 4xx is a refusal even without a readable body; an unreadable 2xx is an unknown outcome.
+  if (!body && res.ok) throw new Error('paystack refund: unreadable response');
+  if (!body) throw new PaystackRejected(`paystack refund rejected: ${res.status}`);
+  if (!res.ok || !body.status) throw new PaystackRejected(`paystack refund rejected: ${res.status}`);
+  return { id: String(body.data.id), state: refundState(String(body.data.status)) };
+}
+
+/** GET /refund/:id: the refund's settled state, re-read rather than trusted from a webhook. */
+export async function fetchRefund(id: string): Promise<RefundState> {
+  if (isStub()) return 'processed';
+  const res = await fetch(`${API}/refund/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${secret()}` } });
+  const body = await res.json();
+  if (!res.ok || !body.status) throw new Error(`paystack refund lookup failed: ${res.status}`);
+  return refundState(String(body.data.status));
+}

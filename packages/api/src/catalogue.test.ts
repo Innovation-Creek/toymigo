@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sortCards, toCard, type ProductCard } from './catalogue.ts';
+import { sortCards, toCard, type ProductCard, ageGroupFilter } from './catalogue.ts';
 
 const row = (variants: { id: string; price_pesewas: number; stock_on_hand: number; stock_reserved?: number }[], specs: unknown = {}) => ({
   id: 'p1', slug: 'demo', name: 'Demo', specs, featured: false, created_at: '2026-11-01T00:00:00Z',
@@ -43,4 +43,17 @@ describe('sortCards', () => {
   it('newest: latest first', () => expect(sortCards(cards, 'newest').map((c) => c.id)).toEqual(['b', 'c', 'a']));
   it('popular: featured first, then the original order', () => expect(sortCards(cards, 'popular').map((c) => c.id)).toEqual(['b', 'a', 'c']));
   it('does not mutate the input', () => { sortCards(cards, 'price'); expect(cards.map((c) => c.id)).toEqual(['a', 'b', 'c']); });
+});
+
+describe('ageGroupFilter', () => {
+  it('matches products whose age range overlaps the child\'s group (ages left blank count as open-ended)', () => {
+    expect(ageGroupFilter(['3-5'])).toBe('and(or(age_min_months.lte.71,age_min_months.is.null),or(age_max_months.gte.36,age_max_months.is.null))');
+  });
+  it('ORs several groups together', () => {
+    expect(ageGroupFilter(['1-2', '9+'])).toBe(
+      'and(or(age_min_months.lte.35,age_min_months.is.null),or(age_max_months.gte.12,age_max_months.is.null)),and(or(age_min_months.lte.1200,age_min_months.is.null),or(age_max_months.gte.108,age_max_months.is.null))');
+  });
+  it('has no filter without groups', () => {
+    expect(ageGroupFilter([])).toBeNull();
+  });
 });

@@ -18,3 +18,14 @@ export function appPathForLink(link: string): string | null {
   }
   return null;
 }
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The app route a push notification opens (data from the order-status and product-alert triggers). */
+export function appPathForNotification(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const { order_id: orderId, product_slug: slug } = data as Record<string, unknown>;
+  if (typeof orderId === 'string' && GUID.test(orderId)) return `/order/${orderId}`;
+  if (typeof slug === 'string' && new RegExp(`^${SLUG}$`).test(slug)) return `/product/${slug}`;
+  return null;
+}

@@ -15,9 +15,27 @@ export default async function Orders({ searchParams }: PageProps<'/orders'>) {
   if (status.success) query = query.eq('status', status.data);
   if (q) query = query.ilike('number', `%${q.replace(/[%_]/g, '')}%`);
   const { data: orders, error } = await query;
+  const { data: awaiting } = roles.includes('admin')
+    ? await client.from('refunds').select('id, amount_pesewas, reason, orders(id, number)').eq('status', 'requested').order('created_at')
+    : { data: [] };
   return (
     <Shell roles={roles} email={user.email}>
       <h1 className="text-2xl font-bold">Orders</h1>
+      {!!awaiting?.length && (
+        <section className="card flex flex-col gap-2" aria-labelledby="awaiting-refunds">
+          <h2 id="awaiting-refunds" className="font-bold">Refunds waiting for your approval</h2>
+          <ul className="flex flex-col gap-1">
+            {awaiting.map((r) => {
+              const order = Array.isArray(r.orders) ? r.orders[0] : r.orders;
+              return order && (
+                <li key={r.id}>
+                  <Link href={`/orders/${order.id}`} className="font-semibold text-brand-blue underline">{order.number}</Link> · {formatGHS(r.amount_pesewas)} · {r.reason}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <form className="flex flex-wrap gap-2">
         <input name="q" defaultValue={q} placeholder="Order number" aria-label="Order number" className="field" />
         <select name="status" defaultValue={status.success ? status.data : ''} aria-label="Status" className="field">
