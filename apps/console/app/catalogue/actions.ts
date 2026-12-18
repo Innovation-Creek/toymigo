@@ -290,3 +290,17 @@ export async function setBrandArchived(_: ActionState, form: FormData): Promise<
   const { error } = await client.from('brands').update({ archived_at: input.data.archived === 'true' ? new Date().toISOString() : null }).eq('id', input.data.id);
   return error ? { error: 'Could not change the brand.' } : done();
 }
+
+const moderation = z.object({ id: z.guid(), status: z.enum(['approved', 'rejected', 'pending']) });
+
+/** Approve (shows on the product), reject (hidden) or send back to the queue. */
+export async function moderateReview(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('catalogue_manager');
+  const input = moderation.safeParse(fields(form));
+  if (!input.success) return { error: 'Invalid request.' };
+  const { error } = await client.from('reviews').update({ status: input.data.status }).eq('id', input.data.id);
+  if (error) return { error: 'Could not update the review.' };
+  revalidatePath('/catalogue/reviews');
+  await revalidateStorefront(['catalogue']);
+  return { ok: true };
+}

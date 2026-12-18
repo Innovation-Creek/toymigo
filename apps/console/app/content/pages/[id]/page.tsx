@@ -39,6 +39,11 @@ export default async function EditPage({ params }: PageProps<'/content/pages/[id
             Preview saved version<span className="sr-only"> (opens the website in a new tab)</span>
           </a>
         )}
+        {preview && (
+          <a href={`/content/pages/${page.id}/preview?app=1`} className="btn btn-secondary">
+            Preview in the app<span className="sr-only"> (on a phone with ToyMigo installed)</span>
+          </a>
+        )}
       </div>
       <div className="grid gap-6 xl:grid-cols-[1fr_280px]">
         {/* Keyed to the latest revision so a restore or save reloads the editor's state. */}

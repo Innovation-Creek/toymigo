@@ -4,21 +4,32 @@ import { z } from 'zod';
 import { ActionForm } from '@/components/action-form';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
-import { dispatchOrder, recordWaybill, setOrderStatus, syncCouriers } from '../actions';
+import { decideRefund, dispatchOrder, recordWaybill, requestRefund, resolveRefund, setOrderStatus, syncCouriers } from '../actions';
 
 export const metadata = { title: 'Order' };
+
+// Statuses the refunds trigger accepts (supabase/migrations/*_refunds_flow.sql).
+const REFUNDABLE: string[] = ['on_hold', 'paid', 'delivery_failed', 'delivered', 'cancelled'];
+const REFUND_LABELS: Record<string, string> = {
+  requested: 'Waiting for admin approval', approved: 'Approved, sending', rejected: 'Rejected',
+  processing: 'Sent to Paystack', processed: 'Refunded', failed: 'Failed (request again)',
+};
 
 export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>) {
   const id = z.guid().safeParse((await params).id);
   if (!id.success) notFound();
   const { client, user, roles } = await requireStaff();
   const { data: o } = await client.from('orders')
-    .select('*, order_items(*), deliveries(*), order_events(to_status, created_at), payments(reference, status, channel)')
+    .select('*, order_items(*), deliveries(*), order_events(to_status, created_at), payments(reference, status, channel, amount_pesewas), refunds(id, amount_pesewas, reason, status, created_at, updated_at)')
     .eq('id', id.data).maybeSingle();
   if (!o) notFound();
   const d = Array.isArray(o.deliveries) ? o.deliveries[0] : o.deliveries;
   const a = o.shipping_address as Record<string, string | number | null>;
   const next = STAFF_TRANSITIONS[o.status] ?? [];
+  const paid = o.payments.find((p) => p.status === 'success')?.amount_pesewas ?? 0;
+  const refundable = paid - o.refunds.filter((r) => r.status !== 'rejected' && r.status !== 'failed').reduce((sum, r) => sum + r.amount_pesewas, 0);
+  const canRequest = roles.includes('support') || roles.includes('admin');
+  const isAdmin = roles.includes('admin');
 
   return (
     <Shell roles={roles} email={user.email}>
@@ -72,6 +83,55 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
           </>)}
         </section>
       </div>
+      <section className="card flex flex-col gap-2">
+        <h2 className="font-bold">Refunds</h2>
+        {o.refunds.length === 0 && <p className="text-sm text-ink-subtle">No refunds.</p>}
+        {o.refunds.length > 0 && (
+          <table><tbody>
+            {[...o.refunds].sort((x, y) => x.created_at.localeCompare(y.created_at)).map((r) => (
+              <tr key={r.id}>
+                <td>{formatGHS(r.amount_pesewas)}</td>
+                <td>{r.reason}</td>
+                <td>{REFUND_LABELS[r.status]}</td>
+                <td>
+                  {isAdmin && r.status === 'requested' && (
+                    <div className="flex gap-2">
+                      {(['approved', 'rejected'] as const).map((decision) => (
+                        <ActionForm key={decision} action={decideRefund}>
+                          <input type="hidden" name="refundId" value={r.id} /><input type="hidden" name="orderId" value={o.id} />
+                          <input type="hidden" name="decision" value={decision} />
+                          <button className={decision === 'approved' ? 'btn' : 'btn btn-secondary'}>{decision === 'approved' ? 'Approve and send' : 'Reject'}</button>
+                        </ActionForm>
+                      ))}
+                    </div>
+                  )}
+                  {isAdmin && r.status === 'processing' && Date.now() - Date.parse(r.updated_at) > 30 * 60_000 && (
+                    <ActionForm action={resolveRefund} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="refundId" value={r.id} /><input type="hidden" name="orderId" value={o.id} />
+                      <span className="text-sm text-ink-subtle">No answer from Paystack. Check its dashboard, then:</span>
+                      <input name="providerId" placeholder="Paystack refund ID" aria-label="Paystack refund ID (optional)" className="field w-40" />
+                      <button name="outcome" value="processed" className="btn btn-secondary">It was refunded</button>
+                      <button name="outcome" value="failed" className="btn btn-secondary">It failed</button>
+                    </ActionForm>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody></table>
+        )}
+        {canRequest && paid > 0 && refundable > 0 && REFUNDABLE.includes(o.status) && (
+          <ActionForm action={requestRefund} className="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="orderId" value={o.id} />
+            <label className="flex flex-col text-sm">Amount (GH₵, up to {formatGHS(refundable)})
+              <input name="amount" required inputMode="decimal" className="field" defaultValue={(refundable / 100).toFixed(2)} />
+            </label>
+            <label className="flex flex-1 flex-col text-sm">Reason
+              <input name="reason" required minLength={3} maxLength={500} className="field" />
+            </label>
+            <button className="btn btn-secondary">Request refund</button>
+          </ActionForm>
+        )}
+      </section>
       <section className="card">
         <h2 className="mb-2 font-bold">History</h2>
         <ol className="flex flex-col gap-1 text-sm">
