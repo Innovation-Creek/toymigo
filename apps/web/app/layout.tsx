@@ -2,6 +2,7 @@ import { getHome, getPublicSettings, toContacts } from '@toymigo/api';
 import type { Metadata, Viewport } from 'next';
 import { Fredoka, Outfit } from 'next/font/google';
 import Link from 'next/link';
+import { CartSync } from '@/components/cart-sync';
 import { Header } from '@/components/header';
 import { env } from '@/lib/env';
 import { publicClient } from '@/lib/supabase/public';
@@ -28,6 +29,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en-GH" className={`${fredoka.variable} ${outfit.variable}`}>
       <body className="min-h-screen">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">Skip to content</a>
+        <CartSync />
         <Header announcement={announcement} />
         <main id="main" className="mx-auto max-w-6xl px-4 pb-16">{children}</main>
         <footer className="border-t border-border py-8 text-center text-sm text-ink-subtle">
