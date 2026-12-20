@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Client } from './client.ts';
-import { CheckoutError, deleteAccount, previewPromo } from './checkout.ts';
+import { CheckoutError, askAssistant, deleteAccount, previewPromo } from './checkout.ts';
 
 const invoking = (result: { data: unknown; error: unknown }) => {
   const calls: unknown[] = [];
@@ -49,5 +49,25 @@ describe('previewPromo', () => {
   it('fails loudly when the server errors', async () => {
     const { client } = rpcReturning(null, { message: 'boom', code: 'XX000' });
     await expect(previewPromo(client, 'DEMO10', 1)).rejects.toThrow();
+  });
+});
+
+describe('askAssistant', () => {
+  const convo = [{ role: 'user' as const, content: 'Delivery to Kumasi?' }];
+
+  it('sends the conversation and returns the reply', async () => {
+    const { client, calls } = invoking({ data: { reply: 'EMS takes 1 to 2 days.' }, error: null });
+    await expect(askAssistant(client, convo)).resolves.toBe('EMS takes 1 to 2 days.');
+    expect(calls).toEqual([['assistant-chat', { body: { messages: convo } }]]);
+  });
+
+  it('passes on the limit message', async () => {
+    const { client } = failing(429, { error: { code: 'limit_reached', message: "You've reached today's limit." } });
+    await expect(askAssistant(client, convo)).rejects.toEqual(new CheckoutError('limit_reached', "You've reached today's limit."));
+  });
+
+  it('rejects an answer without a reply', async () => {
+    const { client } = invoking({ data: { reply: '' }, error: null });
+    await expect(askAssistant(client, convo)).rejects.toThrow();
   });
 });

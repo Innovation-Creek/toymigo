@@ -1,8 +1,8 @@
 // Edge Function calls. Responses are parsed with the shared schemas; errors keep the
 // function's { error: { code, message } } so the UI can show the plain-English message.
 import {
-  checkoutCreateResponseSchema, deliveryOptionsResponseSchema, errorResponseSchema,
-  type CheckoutCreateRequest, type DeliveryOptionsRequest,
+  assistantReplySchema, checkoutCreateResponseSchema, deliveryOptionsResponseSchema, errorResponseSchema,
+  type AssistantTurn, type CheckoutCreateRequest, type DeliveryOptionsRequest,
 } from '@toymigo/core';
 import type { SavedCartLine } from './cart-sync.ts';
 import { maybe, must, type Client } from './client.ts';
@@ -46,4 +46,9 @@ export async function previewPromo(client: Client, code: string, subtotalPesewas
 /** Deletes the signed-in customer's account (account-delete). Throws CheckoutError with a readable message. */
 export async function deleteAccount(client: Client): Promise<void> {
   await invoke(client, 'account-delete', {});
+}
+
+/** The shopping assistant's answer to the conversation so far (oldest first, ending with the customer). */
+export async function askAssistant(client: Client, messages: AssistantTurn[]): Promise<string> {
+  return assistantReplySchema.parse(await invoke(client, 'assistant-chat', { messages })).reply;
 }

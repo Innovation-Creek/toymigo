@@ -46,3 +46,5 @@ Five phases, each ending at a gate that proves the phase works before the next s
 - [x] Loyalty v1 (AD-23): a personal thank-you code after each delivery, percent and validity set by Admins; points programme reviewed ~6 months after launch. Analytics dashboards (30-day sales, best sellers, courier mix)
 - [ ] API booking for Speedaf and EMS when offered
 - [x] Price-drop and back-in-stock alerts (AD-19)
+- [x] Shopping assistant "Ask ToyMigo" on web and app (AD-24); live once an AI provider key is set (Anthropic, Gemini or OpenRouter), then run `pnpm eval:assistant`
+- [x] Assistant on Telegram, with room for Messenger, Instagram and X (AD-25); live once the bot is set up (docs/assistant-channels.md)

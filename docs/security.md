@@ -34,6 +34,8 @@ Customers can never write to `orders`, `payments`, `deliveries` or stock columns
 - Register with Ghana's Data Protection Commission under the Data Protection Act, 2012 (Act 843); privacy notice in both apps.
 - Collect only what delivery and support need. No data about children beyond an optional age range for recommendations.
 - Phone numbers and addresses are personal data: never log them in plain text in function logs; mask in Sentry.
+- Shopping assistant (AD-24): questions go to the configured AI provider (Anthropic by default; Google Gemini or OpenRouter if `ASSISTANT_PROVIDER` says so) to write answers; switching provider means updating the privacy notice; chats are not stored or logged. Its tools are read-only, and order lookups use the customer's own JWT so RLS limits them to their orders. Visitors are rate-limited by a daily hash of their address (Cloudflare's `cf-connecting-ip`, else the last `x-forwarded-for` hop; IPv6 by /64), never the raw address, and a shop-wide daily cap bounds total spend whatever the per-person limits. Confirm the header on staging with a forged `x-forwarded-for`. Provider keys live only in function secrets.
+- Assistant in chat apps (AD-25): `assistant-webhook` accepts a delivery only with the app's shared secret or signature (Telegram: `X-Telegram-Bot-Api-Secret-Token`, compared in constant time), records it in `webhook_events` with no content so retries aren't answered twice, and treats the sender as a visitor. Conversations (last 20 messages, 7 days) live in `assistant_conversations`, RLS on with no policies, keyed by a hash of the chat id; neither message text nor chat ids are logged. The bot token is a function secret.
 
 ## Operations
 

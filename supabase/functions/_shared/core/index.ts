@@ -7,3 +7,5 @@ export * from './schemas.ts';
 export * from './rich-text.ts';
 export * from './preview.ts';
 export * from './links.ts';
+export * from './assistant.ts';
+export * from './assistant-channels.ts';

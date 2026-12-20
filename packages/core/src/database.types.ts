@@ -115,6 +115,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      assistant_conversations: {
+        Row: {
+          channel: string;
+          conversation_key: string;
+          created_at: string;
+          turns: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel: string;
+          conversation_key: string;
+          created_at?: string;
+          turns?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          channel?: string;
+          conversation_key?: string;
+          created_at?: string;
+          turns?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      assistant_usage: {
+        Row: {
+          created_at: string;
+          day: string;
+          messages: number;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day?: string;
+          messages?: number;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          messages?: number;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           actor_id: string | null;
@@ -1699,6 +1749,11 @@ export type Database = {
       adjust_stock: {
         Args: { p_note: string; p_quantity: number; p_reason: string; p_variant_id: string };
         Returns: undefined;
+      };
+      assistant_forget_old_conversations: { Args: Record<PropertyKey, never>; Returns: number };
+      assistant_take_quota: {
+        Args: { p_daily_cap?: number; p_limit: number; p_subject: string };
+        Returns: boolean;
       };
       can: { Args: { wanted: Database['public']['Enums']['staff_role'] }; Returns: boolean };
       create_order: {

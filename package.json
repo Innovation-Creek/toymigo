@@ -16,6 +16,7 @@
     "sync:core": "node scripts/sync-core.mjs",
     "e2e": "node scripts/e2e-checkout.mjs",
     "load": "node scripts/load-checkout.mjs",
+    "eval:assistant": "node scripts/assistant-eval.mjs",
     "functions": "supabase functions serve --env-file supabase/functions/.env",
     "demo:reset": "supabase db reset"
   },
