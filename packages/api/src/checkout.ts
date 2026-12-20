@@ -5,7 +5,7 @@ import {
   type CheckoutCreateRequest, type DeliveryOptionsRequest,
 } from '@toymigo/core';
 import type { SavedCartLine } from './cart-sync.ts';
-import { must, type Client } from './client.ts';
+import { maybe, must, type Client } from './client.ts';
 
 export class CheckoutError extends Error {
   constructor(public code: string, message: string) { super(message); }
@@ -35,6 +35,12 @@ export async function createCheckout(client: Client, req: CheckoutCreateRequest)
 export async function saveCart(client: Client, lines: SavedCartLine[], merge = false): Promise<SavedCartLine[]> {
   const rows = must(await client.rpc('save_cart', { p_lines: lines.map((l) => ({ variantId: l.variantId, quantity: l.quantity })), p_merge: merge }));
   return rows.map((r) => ({ variantId: r.variant_id, quantity: r.quantity }));
+}
+
+/** The discount a promo code gives on this subtotal, in pesewas, or null when it doesn't apply. A preview:
+ * checkout recomputes it from server prices. */
+export async function previewPromo(client: Client, code: string, subtotalPesewas: number): Promise<number | null> {
+  return maybe(await client.rpc('promo_discount', { p_code: code, p_subtotal_pesewas: subtotalPesewas }));
 }
 
 /** Deletes the signed-in customer's account (account-delete). Throws CheckoutError with a readable message. */

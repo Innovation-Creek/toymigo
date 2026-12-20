@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Client } from './client.ts';
-import { CheckoutError, deleteAccount } from './checkout.ts';
+import { CheckoutError, deleteAccount, previewPromo } from './checkout.ts';
 
 const invoking = (result: { data: unknown; error: unknown }) => {
   const calls: unknown[] = [];
@@ -25,5 +25,29 @@ describe('deleteAccount', () => {
   it('reports a network problem when there is no readable answer', async () => {
     const { client } = invoking({ data: null, error: new Error('fetch failed') });
     await expect(deleteAccount(client)).rejects.toMatchObject({ code: 'network' });
+  });
+});
+
+const rpcReturning = (data: unknown, error: unknown = null) => {
+  const calls: unknown[] = [];
+  const client = { rpc: async (fn: string, args: unknown) => { calls.push([fn, args]); return { data, error }; } } as unknown as Client;
+  return { client, calls };
+};
+
+describe('previewPromo', () => {
+  it('asks the server for the discount on this subtotal', async () => {
+    const { client, calls } = rpcReturning(25000);
+    await expect(previewPromo(client, 'demo10', 250000)).resolves.toBe(25000);
+    expect(calls).toEqual([['promo_discount', { p_code: 'demo10', p_subtotal_pesewas: 250000 }]]);
+  });
+
+  it('gives null when the code does not apply', async () => {
+    const { client } = rpcReturning(null);
+    await expect(previewPromo(client, 'NOPE', 250000)).resolves.toBeNull();
+  });
+
+  it('fails loudly when the server errors', async () => {
+    const { client } = rpcReturning(null, { message: 'boom', code: 'XX000' });
+    await expect(previewPromo(client, 'DEMO10', 1)).rejects.toThrow();
   });
 });

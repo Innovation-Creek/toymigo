@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -46,6 +46,9 @@ create temp table o1 as select * from public.create_order(
 select results_eq($$select subtotal_pesewas, discount_pesewas, delivery_fee_pesewas, total_pesewas, status::text from o1$$,
   $$values (250000::bigint, 25000::bigint, 3000::bigint, 228000::bigint, 'pending_payment'::text)$$,
   'create_order prices from the variant, applies the promo and adds delivery');
+select throws_ok($$select public.create_order('00000000-0000-0000-0000-00000000000a',
+  '[{"variant_id":"20000000-0000-0000-0000-000000000001","quantity":1}]', '30000000-0000-0000-0000-00000000000a', 'yango', 3000, 'NOPE', 'web')$$,
+  'P0001', 'invalid_promo', 'create_order refuses a code that does not apply');
 select results_eq($$select stock_on_hand, stock_reserved from public.product_variants where sku = 'DEMO-1'$$,
   $$values (3, 2)$$, 'create_order reserves stock');
 select ok((select number from o1) ~ '^TM-[0-9]+$', 'order number looks like TM-1001');

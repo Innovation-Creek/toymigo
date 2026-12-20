@@ -1,4 +1,4 @@
-import { CheckoutError, createCheckout, getDeliveryOptions, listAddresses } from '@toymigo/api';
+import { CheckoutError, createCheckout, getDeliveryOptions, listAddresses, previewPromo } from '@toymigo/api';
 import { CARRIER_LABELS, formatGHS, type CarrierCode, type DeliveryOptionsResponse } from '@toymigo/core';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -77,10 +77,23 @@ export default function Checkout() {
     return () => { live = false; };
   }, [addressId, key]);
 
+  const subtotal = (lines ?? []).reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
+  // undefined: no code, still checking or couldn't check; null: the code doesn't apply.
+  const [discount, setDiscount] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    setDiscount(undefined);
+    if (!promoCode || subtotal === 0 || !session) return;
+    let live = true;
+    previewPromo(supabase, promoCode, subtotal)
+      .then((d) => { if (live) setDiscount(d); })
+      .catch((e: unknown) => console.warn('promo preview failed', e instanceof Error ? e.message : e));
+    return () => { live = false; };
+  }, [promoCode, subtotal, session]);
+
   if (!lines || !addresses.data) return <Screen><Loading /></Screen>;
-  const subtotal = lines.reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
+  const total = subtotal - (discount ?? 0) + (option?.feePesewas ?? 0);
 
   async function pay() {
     if (!addressId || !carrier) return;
@@ -157,10 +170,12 @@ export default function Checkout() {
           <View style={{ height: 1, backgroundColor: '#EFE6D6' }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Subtotal ({count} item{count === 1 ? '' : 's'})</Text><Text style={ui.body}>{formatGHS(subtotal)}</Text></View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Delivery{carrier ? ` · ${CARRIER_LABELS[carrier]}` : ''}</Text><Text style={ui.body}>{option ? formatGHS(option.feePesewas) : '—'}</Text></View>
-          {!!promoCode && <Text style={ui.small}>Promo {promoCode} is checked and taken off when you pay.</Text>}
+          {!!promoCode && (typeof discount === 'number'
+            ? <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={ui.muted}>Promo {promoCode}</Text><Text style={ui.body}>−{formatGHS(discount)}</Text></View>
+            : <Text style={ui.small}>{discount === null ? `Promo ${promoCode} doesn't apply to this order. Remove it in your cart.` : `Promo ${promoCode} is checked and taken off when you pay.`}</Text>)}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={{ fontFamily: fonts.bold, fontSize: 17, color: colors.ink }}>Total to pay</Text>
-            <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.ink }}>{formatGHS(subtotal + (option?.feePesewas ?? 0))}{promoCode ? '*' : ''}</Text>
+            <Text style={{ fontFamily: fonts.bold, fontSize: 20, color: colors.ink }}>{formatGHS(total)}{promoCode && discount === undefined ? '*' : ''}</Text>
           </View>
         </Card>
 
@@ -172,7 +187,7 @@ export default function Checkout() {
 
         <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout. For Mobile Money, approve the prompt on your phone.</Text>
         {error && <ErrorText>{error}</ErrorText>}
-        <PrimaryButton label={`Pay ${formatGHS(subtotal + (option?.feePesewas ?? 0))}`} loading={paying} disabled={!option || adding} onPress={pay} />
+        <PrimaryButton label={`Pay ${formatGHS(total)}`} loading={paying} disabled={!option || adding} onPress={pay} />
         <Text style={[ui.small, { textAlign: 'center' }]}>Payments secured by Paystack</Text>
       </ScrollView>
     </Screen>
