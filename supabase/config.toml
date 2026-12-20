@@ -444,3 +444,9 @@ verify_jwt = false
 verify_jwt = false
 [functions.refund-process]
 verify_jwt = false
+# Visitors call it with the publishable key; the function checks the user itself.
+[functions.assistant-chat]
+verify_jwt = false
+# Chat apps call it with their own secret or signature, which the function checks.
+[functions.assistant-webhook]
+verify_jwt = false

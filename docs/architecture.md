@@ -92,6 +92,8 @@ toymigo/
 | `delivery-dispatch` | Console (fulfilment) | Books the order's carrier via the adapter |
 | `delivery-sync` | pg_cron (2 min) / Yango callback | Pulls status from carriers and updates deliveries and orders |
 | `refund-process` | Console (on approval), pg_cron (each minute) | Sends approved refunds to Paystack and polls them until settled |
+| `assistant-chat` | Web and app "Ask ToyMigo" (visitors and customers) | Answers shopping questions with the configured AI provider (Claude by default, or Gemini / OpenRouter) and read-only tools; daily limit per person; stores no chats (AD-24) |
+| `assistant-webhook` | Chat apps: `/assistant-webhook/telegram` (Messenger, Instagram, X later) | Same assistant for chat-app customers (as visitors); checks the app's secret or signature, remembers each chat's last 20 messages for 7 days, replies through the app (AD-25) |
 | `notify` | pg_cron (each minute) | Sends queued push, SMS and email |
 
 pg_cron calls these four through `jobs.call_function()` with pg_net. Each environment needs two Vault secrets, set once in the SQL editor; until they exist the jobs do nothing:

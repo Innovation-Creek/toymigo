@@ -2,6 +2,7 @@ import { getHome, getPublicSettings, toContacts } from '@toymigo/api';
 import type { Metadata, Viewport } from 'next';
 import { Fredoka, Outfit } from 'next/font/google';
 import Link from 'next/link';
+import { AssistantChat } from '@/components/assistant-chat';
 import { CartSync } from '@/components/cart-sync';
 import { Header } from '@/components/header';
 import { env } from '@/lib/env';
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
           )}
           ToyMigo is owned and operated by {contacts.companyName ?? 'Direct Source Africa Limited'}.
         </footer>
+        <AssistantChat />
       </body>
     </html>
   );

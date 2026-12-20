@@ -1,5 +1,5 @@
 import { getPage, getPublicSettings, toContacts } from '@toymigo/api';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, ScrollView } from 'react-native';
 import { PageBody } from '@/components/page-body';
 import { ErrorText, Loading, PrimaryButton, Screen, ScreenHeader } from '@/components/ui';
@@ -21,6 +21,7 @@ export default function Info() {
         {error && <ErrorText>{error}</ErrorText>}
         {!data && !error && <Loading />}
         {data && <PageBody blocks={data.blocks} introTint={slug === 'privacy' ? '#E3ECF9' : undefined} />}
+        {data && slug === 'help' && <PrimaryButton label="Ask ToyMigo, our shopping assistant" variant="blue" onPress={() => router.push('/assistant')} />}
         {data && whatsappUrl && <PrimaryButton label="Chat with us on WhatsApp" onPress={() => void Linking.openURL(whatsappUrl)} />}
       </ScrollView>
     </Screen>

@@ -97,6 +97,7 @@ export default function Settings() {
         <SectionLabel>Privacy & support</SectionLabel>
         <ListCard>{[
           <Row key="s" label="Data shared with partners" sub="Paystack · Yango, Speedaf, EMS Ghana Post" href="/info/privacy" />,
+          <Row key="a" label="Ask ToyMigo" sub="Our shopping assistant answers straight away" href="/assistant" />,
           <Row key="h" label="Help centre & contact us" href="/info/help" />,
           ...(whatsappUrl ? [<Row key="w" label="Chat with us on WhatsApp" onPress={() => void Linking.openURL(whatsappUrl)} />] : []),
           <Row key="r" label="Returns & refunds" href="/info/returns" />,
