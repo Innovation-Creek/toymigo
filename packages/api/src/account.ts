@@ -54,6 +54,10 @@ export async function getProfile(client: Client) {
 /** Age ranges a parent can pick for suggestions (docs/security.md: ranges only, never birthdays). */
 export const CHILD_AGE_GROUPS = ['1-2', '3-5', '6-8', '9+'] as const;
 export type ChildAgeGroup = (typeof CHILD_AGE_GROUPS)[number];
+export const CHILD_AGE_LABELS: Record<ChildAgeGroup, string> = { '1-2': '1–2 yrs', '3-5': '3–5 yrs', '6-8': '6–8 yrs', '9+': '9+ yrs' };
+/** Keeps only the known groups from a stored profile value. */
+export const childAgeGroups = (stored: readonly string[]): ChildAgeGroup[] =>
+  CHILD_AGE_GROUPS.filter((g) => stored.includes(g));
 
 export interface ProfileInput {
   fullName?: string; phone?: string; email?: string; city?: string;

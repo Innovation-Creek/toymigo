@@ -1,4 +1,4 @@
-import { CHILD_AGE_GROUPS, getProfile, updateProfile, type ChildAgeGroup } from '@toymigo/api';
+import { CHILD_AGE_GROUPS, CHILD_AGE_LABELS as AGE_LABEL, childAgeGroups, getProfile, updateProfile, type ChildAgeGroup } from '@toymigo/api';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
@@ -7,7 +7,6 @@ import { useData } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, ui } from '@/lib/theme';
 
-const AGE_LABEL: Record<ChildAgeGroup, string> = { '1-2': '1–2 yrs', '3-5': '3–5 yrs', '6-8': '6–8 yrs', '9+': '9+ yrs' };
 const field = { ...ui.input, borderColor: colors.border };
 
 export default function EditProfile() {
@@ -17,7 +16,7 @@ export default function EditProfile() {
   const [saveError, setSaveError] = useState<string | null>(null);
   useEffect(() => {
     if (profile) setForm({ fullName: profile.full_name ?? '', email: profile.email ?? '', city: profile.city ?? '',
-      ages: profile.child_age_groups.filter((g): g is ChildAgeGroup => (CHILD_AGE_GROUPS as readonly string[]).includes(g)) });
+      ages: childAgeGroups(profile.child_age_groups) });
   }, [profile]);
 
   async function save() {
