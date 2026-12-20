@@ -43,6 +43,6 @@ Five phases, each ending at a gate that proves the phase works before the next s
 
 ## Phase 4 · Growth
 - [x] Promotions and coupons UI (discount shown at checkout before payment), reviews (verified buyers, console moderation), age-based recommendations (app home)
-- [ ] Loyalty (OD-14, needs a decision); analytics dashboards ✓ (30-day sales, best sellers, courier mix)
+- [x] Loyalty v1 (AD-23): a personal thank-you code after each delivery, percent and validity set by Admins; points programme reviewed ~6 months after launch. Analytics dashboards (30-day sales, best sellers, courier mix)
 - [ ] API booking for Speedaf and EMS when offered
 - [x] Price-drop and back-in-stock alerts (AD-19)

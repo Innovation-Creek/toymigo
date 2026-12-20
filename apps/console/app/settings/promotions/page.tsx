@@ -46,7 +46,7 @@ function PromoFields({ p }: { p?: Promo }) {
 export default async function Promotions() {
   const { client, user, roles } = await requireStaff('admin');
   const { data: promos, error } = await client.from('promotions')
-    .select('id, code, kind, value, min_subtotal_pesewas, max_uses, uses_count, starts_at, ends_at, is_active').order('created_at', { ascending: false });
+    .select('id, code, kind, value, min_subtotal_pesewas, max_uses, uses_count, starts_at, ends_at, is_active').is('user_id', null).order('created_at', { ascending: false });
   const now = Date.now();
   return (
     <Shell roles={roles} email={user.email}>
@@ -54,7 +54,7 @@ export default async function Promotions() {
       <SubNav items={SETTINGS_NAV} current="/settings/promotions" />
       <section className="card flex flex-col gap-3">
         <h2 className="font-bold">Promo codes</h2>
-        <p className="text-sm text-ink-subtle">Customers type the code in their cart; checkout applies it on the server. Codes can&apos;t be deleted once made: switch one off instead.</p>
+        <p className="text-sm text-ink-subtle">Customers type the code in their cart; checkout applies it on the server. Codes can&apos;t be deleted once made: switch one off instead. Personal thank-you codes are set up under Site &amp; delivery and aren&apos;t listed here.</p>
         {error && <p role="alert">Could not load promo codes.</p>}
         {(promos ?? []).map((p) => (
           <ActionForm key={p.id} action={savePromotion} className="flex flex-wrap items-end gap-2 border-t border-border pt-3">

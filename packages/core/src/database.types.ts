@@ -1421,8 +1421,10 @@ export type Database = {
           kind: Database['public']['Enums']['promo_kind'];
           max_uses: number | null;
           min_subtotal_pesewas: number;
+          source_order_id: string | null;
           starts_at: string | null;
           updated_at: string;
+          user_id: string | null;
           uses_count: number;
           value: number;
         };
@@ -1436,8 +1438,10 @@ export type Database = {
           kind: Database['public']['Enums']['promo_kind'];
           max_uses?: number | null;
           min_subtotal_pesewas?: number;
+          source_order_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
+          user_id?: string | null;
           uses_count?: number;
           value: number;
         };
@@ -1450,12 +1454,22 @@ export type Database = {
           kind?: Database['public']['Enums']['promo_kind'];
           max_uses?: number | null;
           min_subtotal_pesewas?: number;
+          source_order_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
+          user_id?: string | null;
           uses_count?: number;
           value?: number;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'promotions_source_order_id_fkey';
+            columns: ['source_order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       refunds: {
         Row: {
@@ -1754,7 +1768,7 @@ export type Database = {
       };
       promo_discount: { Args: { p_code: string; p_subtotal_pesewas: number }; Returns: number };
       promo_terms: {
-        Args: { p_code: string; p_subtotal_pesewas: number };
+        Args: { p_code: string; p_subtotal_pesewas: number; p_user_id: string };
         Returns: {
           discount_pesewas: number;
           promotion_id: string;

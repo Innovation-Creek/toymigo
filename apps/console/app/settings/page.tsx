@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/action-form';
 import { Field, SETTINGS_NAV, SubNav } from '@/components/form-bits';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
-import { saveContacts, saveRate, saveRefundThreshold } from './actions';
+import { saveContacts, saveRate, saveRefundThreshold, saveThankYou } from './actions';
 
 export const metadata = { title: 'Settings' };
 
@@ -23,6 +23,8 @@ export default async function Settings({ searchParams }: PageProps<'/settings'>)
   ]);
   const s = Object.fromEntries((settings ?? []).map((r) => [r.key, r.value]));
   const threshold = typeof s.refund_approval_threshold_pesewas === 'number' ? s.refund_approval_threshold_pesewas : 0;
+  const thankYouPercent = typeof s.thank_you_percent === 'number' ? s.thank_you_percent : 0;
+  const thankYouMonths = typeof s.thank_you_valid_months === 'number' ? s.thank_you_valid_months : 6;
 
   return (
     <Shell roles={roles} email={user.email}>
@@ -45,6 +47,16 @@ export default async function Settings({ searchParams }: PageProps<'/settings'>)
         <p className="text-sm text-ink-subtle">Refunds above this amount need an admin to approve them. Currently {formatGHS(threshold)}.</p>
         <ActionForm action={saveRefundThreshold} className="flex flex-wrap items-end gap-2">
           <Field label="Threshold (GH₵)"><input name="threshold" required inputMode="decimal" defaultValue={cedisInput(threshold)} className="field w-32" /></Field>
+          <button className="btn">Save</button>
+        </ActionForm>
+      </section>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="font-bold">Thank-you code</h2>
+        <p className="text-sm text-ink-subtle">When an order is delivered, the customer gets a personal code for their next order, usable once. {thankYouPercent > 0 ? `Currently ${thankYouPercent}% off, valid for ${thankYouMonths} months.` : 'Currently switched off.'} Set 0% to switch it off; codes already sent keep their terms.</p>
+        <ActionForm action={saveThankYou} className="flex flex-wrap items-end gap-2">
+          <Field label="Percent off"><input name="percent" type="number" required min={0} max={50} defaultValue={thankYouPercent} className="field w-24" /></Field>
+          <Field label="Valid for (months)"><input name="months" type="number" required min={1} max={24} defaultValue={thankYouMonths} className="field w-24" /></Field>
           <button className="btn">Save</button>
         </ActionForm>
       </section>
