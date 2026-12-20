@@ -12,7 +12,7 @@ Staff change what customers see on web and mobile without a release. Both apps r
 | Pages | Block-built pages: rich text, image, product grid, FAQ, call to action | About, delivery & returns, safety guide, gift guides |
 | Announcements | One-line bar with schedule and link | Top of web, banner in app |
 | FAQs | Grouped Q&A | Help screens, product pages |
-| Site settings (admin only) | Support contacts, refund approval threshold, Speedaf/EMS rate tables today; Accra zone map, free-delivery threshold and pickup address later | Checkout, footer, help |
+| Site settings (admin only) | Support contacts (the support phone also drives the "Chat on WhatsApp" links in the web footer, Help page and app), refund approval threshold, Speedaf/EMS rate tables today; Accra zone map, free-delivery threshold and pickup address later | Checkout, footer, help |
 
 Products, prices and stock are edited in the console's catalogue module, not as free-form content.
 

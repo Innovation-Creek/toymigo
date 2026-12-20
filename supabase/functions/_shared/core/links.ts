@@ -29,3 +29,9 @@ export function appPathForNotification(data: unknown): string | null {
   if (typeof slug === 'string' && new RegExp(`^${SLUG}$`).test(slug)) return `/product/${slug}`;
   return null;
 }
+
+/** A wa.me chat link for an E.164 number (the support_phone setting), with a greeting typed in; null if the number isn't E.164. */
+export function whatsappChatUrl(phone: string | null): string | null {
+  if (!phone || !/^\+[1-9]\d{7,14}$/.test(phone)) return null;
+  return `https://wa.me/${phone.slice(1)}?text=${encodeURIComponent('Hello ToyMigo, I need help with ')}`;
+}

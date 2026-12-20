@@ -36,10 +36,11 @@ describe('getPagePreview', () => {
 describe('toContacts', () => {
   it('reads the public contact settings', () => {
     expect(toContacts({ company_name: 'Demo Ltd', support_phone: '+233200000000', support_email: 'help@example.com' }))
-      .toEqual({ companyName: 'Demo Ltd', supportPhone: '+233200000000', supportEmail: 'help@example.com' });
+      .toEqual({ companyName: 'Demo Ltd', supportPhone: '+233200000000', supportEmail: 'help@example.com',
+        whatsappUrl: 'https://wa.me/233200000000?text=Hello%20ToyMigo%2C%20I%20need%20help%20with%20' });
   });
 
   it('leaves out missing or non-text values', () => {
-    expect(toContacts({ company_name: 42, support_phone: '' })).toEqual({ companyName: null, supportPhone: null, supportEmail: null });
+    expect(toContacts({ company_name: 42, support_phone: '' })).toEqual({ companyName: null, supportPhone: null, supportEmail: null, whatsappUrl: null });
   });
 });

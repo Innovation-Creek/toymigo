@@ -1,4 +1,4 @@
-import { deleteAccount, getProfile, listAddresses, updateProfile } from '@toymigo/api';
+import { deleteAccount, getProfile, getPublicSettings, listAddresses, toContacts, updateProfile } from '@toymigo/api';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
@@ -38,10 +38,11 @@ function Toggle({ label, sub, value, onChange, disabled }: { label: string; sub:
 
 export default function Settings() {
   const { data, error, reload } = useData(async () => {
-    const [profile, addresses] = await Promise.all([getProfile(supabase), listAddresses(supabase)]);
-    return { profile, addresses: addresses.length };
+    const [profile, addresses, settings] = await Promise.all([getProfile(supabase), listAddresses(supabase), getPublicSettings(supabase)]);
+    return { profile, addresses: addresses.length, whatsappUrl: toContacts(settings).whatsappUrl };
   });
   const [saveError, setSaveError] = useState<string | null>(null);
+  const whatsappUrl = data?.whatsappUrl ?? null;
   const confirmDelete = () => Alert.alert(
     'Delete your account?',
     'Your profile, addresses, wishlist and reviews are deleted now. Past orders are kept for our tax records. This cannot be undone.',
@@ -97,6 +98,7 @@ export default function Settings() {
         <ListCard>{[
           <Row key="s" label="Data shared with partners" sub="Paystack · Yango, Speedaf, EMS Ghana Post" href="/info/privacy" />,
           <Row key="h" label="Help centre & contact us" href="/info/help" />,
+          ...(whatsappUrl ? [<Row key="w" label="Chat with us on WhatsApp" onPress={() => void Linking.openURL(whatsappUrl)} />] : []),
           <Row key="r" label="Returns & refunds" href="/info/returns" />,
           <Row key="t" label="Terms of use" href="/info/terms" />,
           <Row key="p" label="Privacy policy" href="/info/privacy" />,
