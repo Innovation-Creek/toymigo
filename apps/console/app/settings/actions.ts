@@ -1,5 +1,6 @@
 'use server';
 import { toE164Ghana } from '@toymigo/api';
+import { parseZoneOutline, type GeoPolygon } from '@toymigo/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accraTime, cedis, fields } from '@/lib/form';
@@ -95,5 +96,25 @@ export async function savePromotion(_: ActionState, form: FormData): Promise<Act
     : await client.from('promotions').insert({ ...row, code: code ?? '' });
   if (error) return { error: error.code === '23505' ? 'That code already exists.' : 'Could not save the promo code.' };
   revalidatePath('/settings/promotions');
+  return { ok: true };
+}
+
+const zoneInput = z.object({ id: z.guid(), outline: z.string().max(10000), isActive: z.enum(['true', 'false']) });
+
+/** Redraw the Accra zone (Yango, same day) from corners copied out of Google Maps. */
+export async function saveZone(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = zoneInput.safeParse(fields(form));
+  if (!input.success) return { error: 'Invalid request.' };
+  let polygon: GeoPolygon;
+  try {
+    polygon = parseZoneOutline(input.data.outline);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : 'Check the corners.' };
+  }
+  const { error } = await client.from('delivery_zones')
+    .update({ polygon: { type: polygon.type, coordinates: polygon.coordinates }, is_active: input.data.isActive === 'true' }).eq('id', input.data.id);
+  if (error) return { error: 'Could not save the zone.' };
+  revalidatePath('/settings/zone');
   return { ok: true };
 }

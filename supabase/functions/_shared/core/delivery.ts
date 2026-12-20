@@ -35,6 +35,39 @@ export type DeliveryChoice =
   { zone: 'accra'; carriers: ['yango'] } | { zone: 'outside'; quotes: RateQuote[] }; // empty = staff quote needed (OD-10)
 
 /** Ray casting on the outer ring; holes are ignored. */
+// Generous box around Ghana: catches swapped latitude/longitude and typos.
+const GHANA_BOUNDS = { minLat: 4.5, maxLat: 11.5, minLng: -3.5, maxLng: 1.5 };
+
+/**
+ * Reads a zone outline typed as one "latitude, longitude" corner per line (the order Google Maps
+ * copies), closing the shape. Throws an Error with a plain-English message staff can act on.
+ */
+export function parseZoneOutline(text: string): GeoPolygon {
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 200) throw new Error('Use at most 200 corners.');
+  const ring = lines.map((line, i) => {
+    const m = /^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/.exec(line);
+    if (!m) throw new Error(`Line ${i + 1} is not "latitude, longitude": ${line.slice(0, 40)}`);
+    const lat = Number(m[1]);
+    const lng = Number(m[2]);
+    const b = GHANA_BOUNDS;
+    if (lat < b.minLat || lat > b.maxLat || lng < b.minLng || lng > b.maxLng) {
+      throw new Error(`Line ${i + 1} is outside Ghana. Put latitude first (about 5.6 for Accra), then longitude (about -0.2).`);
+    }
+    return [lng, lat];
+  });
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  if (first && last && first[0] === last[0] && first[1] === last[1]) ring.pop();
+  if (ring.length < 3) throw new Error('An outline needs at least 3 corners.');
+  return { type: 'Polygon', coordinates: [[...ring, [...(ring[0] ?? [])]]] };
+}
+
+/** The outline as editable text, one "latitude, longitude" per line (closing corner left out). */
+export function zoneOutlineText(polygon: GeoPolygon): string {
+  return (polygon.coordinates[0] ?? []).slice(0, -1).map(([lng, lat]) => `${lat}, ${lng}`).join('\n');
+}
+
 export function pointInPolygon(lng: number, lat: number, polygon: GeoPolygon): boolean {
   const ring = polygon.coordinates[0] ?? [];
   let inside = false;
