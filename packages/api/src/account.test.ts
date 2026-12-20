@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressInputSchema, profilePatch, toE164Ghana } from './account.ts';
+import { addressInputSchema, childAgeGroups, profilePatch, toE164Ghana } from './account.ts';
 
 describe('toE164Ghana', () => {
   it.each([
@@ -43,5 +43,11 @@ describe('profilePatch', () => {
   });
   it('rejects a blank name', () => {
     expect(() => profilePatch({ fullName: '   ' })).toThrow();
+  });
+});
+
+describe('childAgeGroups', () => {
+  it('keeps known groups in order and drops unknown ones', () => {
+    expect(childAgeGroups(['9+', 'teen', '1-2'])).toEqual(['1-2', '9+']);
   });
 });

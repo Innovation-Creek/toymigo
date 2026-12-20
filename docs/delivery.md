@@ -27,7 +27,7 @@ Speedaf Ghana and Ghana Post EMS don't appear to publish self-service booking AP
 
 ## How the zone is decided
 
-- Each address stores a map pin and a GhanaPost GPS code. The pin is tested against the active Accra polygon in `delivery_zones` (staff draw and edit it in the console).
+- Each address stores a map pin and a GhanaPost GPS code. The pin is tested against the active Accra polygon in `delivery_zones` (admins edit it in the console under Settings → Accra zone, as corner points pasted from Google Maps, with a drawn preview; dragging it on a map waits for the map provider decision).
 - Inside the zone: call Yango check-price. If Yango returns no offer, show the Speedaf/EMS options with a note (OD-4).
 - No pin: decide by region; anything outside Greater Accra Region → Speedaf/EMS.
 - An item over a carrier's size or weight limit hides that carrier. If none fits, route the order to staff for a custom quote (OD-10).

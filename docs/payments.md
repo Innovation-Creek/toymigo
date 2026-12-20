@@ -26,6 +26,7 @@ sequenceDiagram
 
 - Mobile opens Paystack's checkout in an in-app browser (`expo-web-browser`, `openAuthSessionAsync`) with the deep link `toymigo://checkout/complete`. Web redirects and returns to `/checkout/complete`.
 - The return page only **shows** status (subscribed via Realtime); it never sets it.
+- Promo codes: checkout previews the discount with `promo_discount()` before payment; `create_order` applies the same rule (`promo_terms()`) to server prices, so the preview never decides the amount charged.
 - Reference format: `<order number>-<random suffix>`; stored in `payments.reference` (unique).
 
 ## Webhook handling (`paystack-webhook`)

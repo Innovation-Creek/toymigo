@@ -1,4 +1,4 @@
-import { getHome, getProfile, listBanners, listCategories, listCollection, listNotifications, listProducts, CHILD_AGE_GROUPS, type ChildAgeGroup } from '@toymigo/api';
+import { getHome, getProfile, listBanners, listCategories, listCollection, listNotifications, listProducts, childAgeGroups } from '@toymigo/api';
 import { router } from 'expo-router';
 import type { ComponentType } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
@@ -37,7 +37,7 @@ export default function Home() {
   const me = useData(async () => {
     if (!session) return null;
     const [profile, notes] = await Promise.all([getProfile(supabase), listNotifications(supabase)]);
-    const ageGroups = (profile?.child_age_groups ?? []).filter((g): g is ChildAgeGroup => (CHILD_AGE_GROUPS as readonly string[]).includes(g));
+    const ageGroups = childAgeGroups(profile?.child_age_groups ?? []);
     // Suggestions are a bonus: the home screen still loads without them.
     const forKids = ageGroups.length
       ? await listProducts(supabase, { ageGroups, limit: 4 }).catch((e: unknown) => { console.warn('suggestions failed', e instanceof Error ? e.message : e); return []; })

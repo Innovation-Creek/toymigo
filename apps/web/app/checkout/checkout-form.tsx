@@ -1,5 +1,5 @@
 'use client';
-import { CheckoutError, createCheckout, getDeliveryOptions } from '@toymigo/api';
+import { CheckoutError, createCheckout, getDeliveryOptions, previewPromo } from '@toymigo/api';
 import { formatGHS, type DeliveryOptionsResponse } from '@toymigo/core';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -22,6 +22,19 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   const [paying, setPaying] = useState(false);
 
   const items = (lines ?? []).map((l) => ({ variantId: l.id, quantity: l.quantity }));
+  const subtotal = (lines ?? []).reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
+  // undefined: no code, still checking or couldn't check; null: the code doesn't apply.
+  const [discount, setDiscount] = useState<number | null | undefined>(undefined);
+
+  useEffect(() => {
+    setDiscount(undefined);
+    if (!promoCode || subtotal === 0) return;
+    let live = true;
+    previewPromo(browserClient(), promoCode, subtotal)
+      .then((d) => { if (live) setDiscount(d); })
+      .catch((e: unknown) => console.warn('promo preview failed', e instanceof Error ? e.message : e));
+    return () => { live = false; };
+  }, [promoCode, subtotal]);
   const itemsKey = JSON.stringify(items);
 
   useEffect(() => {
@@ -39,7 +52,6 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   if (!lines) return <p className="pt-4 text-ink-subtle">Loading…</p>;
   if (lines.length === 0) { router.replace('/cart'); return null; }
 
-  const subtotal = lines.reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
 
   async function pay() {
@@ -113,8 +125,15 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
         <dl className="flex flex-col gap-1 border-t border-border pt-3 text-sm">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatGHS(subtotal)}</dd></div>
           <div className="flex justify-between"><dt>Delivery{option ? ` · ${option.label}` : ''}</dt><dd>{option ? formatGHS(option.feePesewas) : '—'}</dd></div>
-          {promoCode && <div className="flex justify-between"><dt>Promo {promoCode}</dt><dd className="text-ink-subtle">applied at payment</dd></div>}
-          <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{formatGHS(subtotal + (option?.feePesewas ?? 0))}{promoCode ? '*' : ''}</dd></div>
+          {promoCode && (
+            <div className="flex justify-between">
+              <dt>Promo {promoCode}</dt>
+              {typeof discount === 'number' ? <dd>−{formatGHS(discount)}</dd>
+                : discount === null ? <dd className="text-brand-orange-text">doesn&apos;t apply: remove it in your cart</dd>
+                : <dd className="text-ink-subtle">applied at payment</dd>}
+            </div>
+          )}
+          <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{formatGHS(subtotal - (discount ?? 0) + (option?.feePesewas ?? 0))}{promoCode && discount === undefined ? '*' : ''}</dd></div>
         </dl>
         <p className="text-xs text-ink-subtle">Pay with Mobile Money (MTN MoMo, Telecel Cash, AT Money) or Visa / Mastercard in Paystack&apos;s secure checkout.</p>
         {error && <p role="alert" className="text-sm text-brand-orange-text">{error}</p>}

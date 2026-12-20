@@ -55,7 +55,7 @@ export function ReviewForm({ productId, slug }: { productId: string; slug: strin
         <textarea name="body" maxLength={2000} rows={3} className="rounded-xl border border-border p-2 font-normal" />
       </label>
       {message && <p role="alert" className="text-sm text-brand-orange-text">{message}</p>}
-      <button className="btn self-start" disabled={busy || rating === 0}>{busy ? 'Sending…' : 'Send review'}</button>
+      <button className="h-11 self-start rounded-full bg-brand-blue px-5 font-semibold text-white disabled:opacity-50" disabled={busy || rating === 0}>{busy ? 'Sending…' : 'Send review'}</button>
     </form>
   );
 }

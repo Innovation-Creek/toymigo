@@ -1,8 +1,9 @@
-import { getProfile, listOrders } from '@toymigo/api';
+import { childAgeGroups, getProfile, listOrders } from '@toymigo/api';
 import { formatGHS } from '@toymigo/core';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/lib/supabase/server';
+import { AccountSettings } from './account-settings';
 import { SignOut } from './sign-out';
 
 export const metadata = { title: 'My account' };
@@ -36,6 +37,7 @@ export default async function AccountPage() {
           ))}
         </ul>
       </section>
+      <AccountSettings ages={childAgeGroups(profile?.child_age_groups ?? [])} />
     </div>
   );
 }

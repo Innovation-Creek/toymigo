@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryOptions, pointInPolygon, type CarrierRate } from './delivery.ts';
+import { deliveryOptions, parseZoneOutline, pointInPolygon, zoneOutlineText, type CarrierRate } from './delivery.ts';
 
 const accra = {
   type: 'Polygon' as const,
@@ -129,5 +129,29 @@ describe('deliveryOptions', () => {
       parcel: { weightG: 5000, longestSideCm: 90 },
     });
     expect(result.zone).toBe('outside');
+  });
+});
+
+describe('zone outline text', () => {
+  it('reads one "latitude, longitude" corner per line, as copied from Google Maps, and closes the shape', () => {
+    expect(parseZoneOutline('5.52, -0.35\n5.72,-0.35\n 5.72 , -0.05 \n')).toEqual({
+      type: 'Polygon', coordinates: [[[-0.35, 5.52], [-0.35, 5.72], [-0.05, 5.72], [-0.35, 5.52]]],
+    });
+  });
+
+  it('round-trips the stored outline back to editable text', () => {
+    expect(parseZoneOutline(zoneOutlineText(accra))).toEqual(accra);
+  });
+
+  it('refuses fewer than three corners', () => {
+    expect(() => parseZoneOutline('5.52, -0.35\n5.72, -0.35')).toThrow(/at least 3/i);
+  });
+
+  it('names the line that is not a coordinate', () => {
+    expect(() => parseZoneOutline('5.52, -0.35\nEast Legon\n5.72, -0.05')).toThrow(/line 2/i);
+  });
+
+  it('refuses points outside Ghana (latitude and longitude swapped, usually)', () => {
+    expect(() => parseZoneOutline('-0.35, 5.52\n-0.35, 5.72\n-0.05, 5.72')).toThrow(/outside Ghana/i);
   });
 });

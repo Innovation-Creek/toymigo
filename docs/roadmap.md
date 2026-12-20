@@ -17,7 +17,7 @@ Five phases, each ending at a gate that proves the phase works before the next s
 
 ## Phase 1 · Catalogue and CMS
 - [x] Console: products, variants, media upload, stock adjust, categories, brands, collections
-- [x] Console CMS: home composer, banners (home hero), pages (blocks), announcements, FAQs, settings (contacts, refund threshold, Speedaf/EMS rates; Accra zone map editor still to do)
+- [x] Console CMS: home composer, banners (home hero), pages (blocks), announcements, FAQs, settings (contacts, refund threshold, Speedaf/EMS rates, Accra zone outline as corner points with a drawn preview; a drag-on-map editor waits for the map provider)
 - [x] Preview (pages, on web; app preview links in Phase 3), scheduling, revisions, revalidation webhook
 - [x] Web storefront: home, category, search, product, CMS pages; SEO metadata, sitemap
 
@@ -34,7 +34,7 @@ Five phases, each ending at a gate that proves the phase works before the next s
 **Gate:** paid orders delivered end to end in staging and in a live pilot (Accra via Yango and at least one Speedaf and one EMS order).
 
 ## Phase 3 · Mobile app and launch
-- [x] Expo app at parity with web: browse, cart, checkout, tracking, account (incl. delete account)
+- [x] Expo app at parity with web: browse, cart, checkout, tracking, account (incl. delete account and children's age groups, on web too)
 - [x] Push notifications (needs the EAS project ID), `toymigo://` deep links, preview links; universal links wait for the production domain and store credentials
 - [ ] Load test checkout (`pnpm load`, run it against staging); DPC registration; privacy notice ✓ (placeholders to fill)
 - [ ] App Store and Play Store submission (`eas.json` ready; needs `eas init` and store accounts)
@@ -42,7 +42,7 @@ Five phases, each ending at a gate that proves the phase works before the next s
 **Gate:** store approval, load test passed, registration complete.
 
 ## Phase 4 · Growth
-- [x] Promotions and coupons UI, reviews (verified buyers, console moderation), age-based recommendations (app home)
+- [x] Promotions and coupons UI (discount shown at checkout before payment), reviews (verified buyers, console moderation), age-based recommendations (app home)
 - [ ] Loyalty (OD-14, needs a decision); analytics dashboards ✓ (30-day sales, best sellers, courier mix)
 - [ ] API booking for Speedaf and EMS when offered
 - [x] Price-drop and back-in-stock alerts (AD-19)

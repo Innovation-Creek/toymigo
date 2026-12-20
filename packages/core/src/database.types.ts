@@ -1752,6 +1752,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      promo_discount: { Args: { p_code: string; p_subtotal_pesewas: number }; Returns: number };
+      promo_terms: {
+        Args: { p_code: string; p_subtotal_pesewas: number };
+        Returns: {
+          discount_pesewas: number;
+          promotion_id: string;
+        }[];
+      };
       publish_scheduled_content: { Args: Record<PropertyKey, never>; Returns: undefined };
       record_waybill: {
         Args: { p_actual_cost_pesewas: number; p_delivery_id: string; p_waybill: string };
