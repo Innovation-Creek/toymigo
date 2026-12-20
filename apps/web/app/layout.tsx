@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <footer className="border-t border-border py-8 text-center text-sm text-ink-subtle">
           <nav aria-label="Footer" className="mb-3 flex flex-wrap justify-center gap-4">
             <Link href="/info/delivery">Delivery</Link><Link href="/info/about">About</Link>
-            <Link href="/info/terms">Terms</Link><Link href="/info/privacy">Privacy</Link>
+            <Link href="/info/returns">Returns</Link><Link href="/info/terms">Terms</Link><Link href="/info/privacy">Privacy</Link>
           </nav>
           {(contacts.supportPhone || contacts.supportEmail) && (
             <p className="mb-2">

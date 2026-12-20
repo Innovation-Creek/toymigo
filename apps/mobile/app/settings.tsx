@@ -97,6 +97,7 @@ export default function Settings() {
         <ListCard>{[
           <Row key="s" label="Data shared with partners" sub="Paystack · Yango, Speedaf, EMS Ghana Post" href="/info/privacy" />,
           <Row key="h" label="Help centre & contact us" href="/info/help" />,
+          <Row key="r" label="Returns & refunds" href="/info/returns" />,
           <Row key="t" label="Terms of use" href="/info/terms" />,
           <Row key="p" label="Privacy policy" href="/info/privacy" />,
         ]}</ListCard>
