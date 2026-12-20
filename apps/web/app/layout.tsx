@@ -40,6 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
           {(contacts.supportPhone || contacts.supportEmail) && (
             <p className="mb-2">
               Need help? {contacts.supportPhone && <a href={`tel:${contacts.supportPhone}`} className="font-semibold">{contacts.supportPhone}</a>}
+              {contacts.whatsappUrl && <>{' · '}<a href={contacts.whatsappUrl} target="_blank" rel="noopener noreferrer" className="font-semibold">Chat on WhatsApp</a></>}
               {contacts.supportPhone && contacts.supportEmail && ' · '}
               {contacts.supportEmail && <a href={`mailto:${contacts.supportEmail}`} className="font-semibold">{contacts.supportEmail}</a>}
             </p>

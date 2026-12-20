@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appPathForLink, appPathForNotification } from './links.ts';
+import { appPathForLink, appPathForNotification, whatsappChatUrl } from './links.ts';
 
 describe('appPathForLink', () => {
   it.each([
@@ -33,5 +33,16 @@ describe('appPathForNotification', () => {
 
   it.each([null, undefined, {}, { order_id: '../settings' }, { order_id: 42 }, { product_slug: '../x' }, 'x'])('opens nothing for %j', (data) => {
     expect(appPathForNotification(data)).toBeNull();
+  });
+});
+
+describe('whatsappChatUrl', () => {
+  it('opens a chat with the support number and a greeting', () => {
+    expect(whatsappChatUrl('+233558346251')).toBe('https://wa.me/233558346251?text=Hello%20ToyMigo%2C%20I%20need%20help%20with%20');
+  });
+  it('gives no link for a missing or malformed number', () => {
+    expect(whatsappChatUrl(null)).toBeNull();
+    expect(whatsappChatUrl('0558346251')).toBeNull();
+    expect(whatsappChatUrl('+233 55 834')).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { whatsappChatUrl } from '@toymigo/core';
 import { z } from 'zod';
 import { maybe, must, type Client } from './client.ts';
 
@@ -50,7 +51,8 @@ const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null);
 
 /** Support contacts from getPublicSettings(), for footers and help screens. */
 export function toContacts(settings: Record<string, unknown>) {
-  return { companyName: text(settings.company_name), supportPhone: text(settings.support_phone), supportEmail: text(settings.support_email) };
+  const supportPhone = text(settings.support_phone);
+  return { companyName: text(settings.company_name), supportPhone, supportEmail: text(settings.support_email), whatsappUrl: whatsappChatUrl(supportPhone) };
 }
 
 /** Published banners for one placement, inside their dates (RLS filters drafts and dates). */
