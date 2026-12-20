@@ -28,9 +28,8 @@ Add new decisions at the bottom of the relevant table. When an open decision is 
 | AD-20 | OD-12 settled: no gift reminder in v1 (no birthdays stored) | Approved as recommended (session pre-approval), 2026-12-17 | Month only, or a consent flow |
 | AD-21 | OD-13 settled: same-day Yango only in v1; no scheduled delivery | Approved as recommended (session pre-approval), 2026-12-17 | Scheduled Yango delivery |
 | AD-22 | OD-7 settled: damage/wrong/missing reported within 48 h and faults within 30 days, ToyMigo pays return and refunds in full (or replaces); change of mind within 7 days if unused and boxed, customer pays return, delivery fee not refunded; "Final sale" items excluded from change of mind; refunds to the original payment method within 5 working days of the item arriving. Copy in [`returns-policy.md`](returns-policy.md); confirm the change-of-mind terms against Act 772 with a lawyer | Approved as recommended, 2026-12-20 | Free change-of-mind returns; 14-day window |
+| AD-23 | OD-14 settled: no points programme in v1. Each delivered order earns a personal, single-use thank-you code (5% off for 6 months by default; Admins change both, or switch it off with 0%, in Settings → Site & delivery). Revisit points about 6 months after launch if more than ~20% of customers order again | Approved as recommended, 2026-12-20 | Points programme from launch |
 
 ## Open
 
-| # | Decision needed | Options | Recommendation |
-| --- | --- | --- | --- |
-| OD-14 | Loyalty programme | Points per cedi, redemption rate, expiry; or none | None yet: needs a business decision before any build |
+None at the moment. Add new ones here as `| OD-x | Decision needed | Options | Recommendation |`.

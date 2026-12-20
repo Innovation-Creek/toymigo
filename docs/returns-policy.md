@@ -26,7 +26,7 @@ You can return a toy within **7 days** of delivery if it's unused (not ridden), 
 
 Contact us with your order number (it starts with TM-) and photos if something is damaged or faulty:
 
-- [Phone / WhatsApp number]
+- 055 834 6251
 - [Email address]
 
 We'll reply within [1 working day] with the next steps.

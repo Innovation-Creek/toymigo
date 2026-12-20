@@ -43,7 +43,7 @@ The schema is `pageBlocksSchema` / `richDocSchema` in `packages/core/src/rich-te
 | Fulfilment | Read stock | None | Pack, book Speedaf/EMS, enter waybills, update status | None |
 | Support | Read | Read | Read, notes, request refund | None |
 
-Refunds above the threshold in `site_settings.refund_approval_threshold_pesewas` need an Admin.
+Refunds above the threshold in `site_settings.refund_approval_threshold_pesewas` need an Admin. Admins also set the thank-you code (percent off and months valid; 0% switches it off) in Settings → Site & delivery.
 
 ## Publishing workflow
 

@@ -43,6 +43,23 @@ export async function saveRefundThreshold(_: ActionState, form: FormData): Promi
   return error ? { error: 'Could not save the threshold.' } : done();
 }
 
+const thankYouInput = z.object({
+  percent: z.coerce.number().int().min(0).max(50),
+  months: z.coerce.number().int().min(1).max(24),
+});
+
+/** AD-23: the personal code each customer gets when an order is delivered; 0% switches it off. */
+export async function saveThankYou(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = thankYouInput.safeParse(fields(form));
+  if (!input.success) return { error: 'Enter a percent from 0 to 50 and 1 to 24 months.' };
+  const { error } = await client.from('site_settings').upsert([
+    { key: 'thank_you_percent', value: input.data.percent, is_public: false },
+    { key: 'thank_you_valid_months', value: input.data.months, is_public: false },
+  ], { onConflict: 'key' });
+  return error ? { error: 'Could not save the thank-you code.' } : done();
+}
+
 const rateInput = z.object({
   id: z.guid(), daysMin: z.coerce.number().int().min(0).max(30), daysMax: z.coerce.number().int().min(0).max(30),
 });
