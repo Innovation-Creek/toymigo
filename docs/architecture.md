@@ -21,7 +21,7 @@ flowchart TB
 
   PS["Paystack<br/>MoMo + card, signed webhook"]
   CAR["Delivery carriers<br/>Yango (Accra, API)<br/>Speedaf, Ghana Post EMS (staff-booked)"]
-  MSG["Messaging<br/>Expo Push, SMS, email"]
+  MSG["Messaging<br/>Expo Push, WhatsApp, SMS, email"]
 
   M & W & C -->|supabase-js + user session| SB
   EF <-->|initialize, verify, webhook| PS
@@ -56,7 +56,7 @@ Full list with alternatives: [`decisions.md`](decisions.md).
 | Files | Supabase Storage + image transformations |
 | Server logic | Edge Functions (Deno) + Postgres functions |
 | Jobs | pg_cron + Supabase Queues (pgmq) |
-| Notifications | Expo Push; SMS via a Ghana gateway (OD-1); transactional email |
+| Notifications | Expo Push; WhatsApp Cloud API (AD-26); SMS via a Ghana gateway (OD-1); transactional email |
 | Observability | Sentry, PostHog, Supabase logs |
 | Tooling | pnpm workspaces, Turborepo, Supabase CLI, GitHub Actions |
 
@@ -94,7 +94,8 @@ toymigo/
 | `refund-process` | Console (on approval), pg_cron (each minute) | Sends approved refunds to Paystack and polls them until settled |
 | `assistant-chat` | Web and app "Ask ToyMigo" (visitors and customers) | Answers shopping questions with the configured AI provider (Claude by default, or Gemini / OpenRouter) and read-only tools; daily limit per person; stores no chats (AD-24) |
 | `assistant-webhook` | Chat apps: `/assistant-webhook/telegram` (Messenger, Instagram, X later) | Same assistant for chat-app customers (as visitors); checks the app's secret or signature, remembers each chat's last 20 messages for 7 days, replies through the app (AD-25) |
-| `notify` | pg_cron (each minute) | Sends queued push, SMS and email |
+| `notify` | pg_cron (each minute) | Sends queued push, WhatsApp (AD-26), SMS and email |
+| `whatsapp-test` | Console (admin, MFA) | Sends one sample order update with the saved WhatsApp settings |
 
 pg_cron calls these four through `jobs.call_function()` with pg_net. Each environment needs two Vault secrets, set once in the SQL editor; until they exist the jobs do nothing:
 

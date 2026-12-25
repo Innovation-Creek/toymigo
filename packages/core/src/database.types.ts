@@ -1004,6 +1004,7 @@ export type Database = {
           total_pesewas: number;
           updated_at: string;
           user_id: string;
+          whatsapp_opt_in: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1024,6 +1025,7 @@ export type Database = {
           total_pesewas: number;
           updated_at?: string;
           user_id: string;
+          whatsapp_opt_in?: boolean;
         };
         Update: {
           carrier_code?: string;
@@ -1043,6 +1045,7 @@ export type Database = {
           total_pesewas?: number;
           updated_at?: string;
           user_id?: string;
+          whatsapp_opt_in?: boolean;
         };
         Relationships: [
           {
@@ -1784,6 +1787,7 @@ export type Database = {
           total_pesewas: number;
           updated_at: string;
           user_id: string;
+          whatsapp_opt_in: boolean;
         };
         SetofOptions: {
           from: '*';
@@ -1847,6 +1851,15 @@ export type Database = {
           variant_id: string;
         }[];
       };
+      whatsapp_delivery_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          last_error: string;
+          not_sent: number;
+          sent: number;
+          waiting: number;
+        }[];
+      };
     };
     Enums: {
       alert_kind: 'price_drop' | 'back_in_stock';
@@ -1871,7 +1884,7 @@ export type Database = {
         | 'brand_row'
         | 'rich_text';
       inventory_reason: 'restock' | 'correction' | 'return' | 'reserve' | 'release' | 'sale';
-      notification_channel: 'push' | 'sms' | 'email';
+      notification_channel: 'push' | 'sms' | 'email' | 'whatsapp';
       notification_status: 'queued' | 'sent' | 'failed' | 'skipped';
       order_status:
         | 'pending_payment'
@@ -2028,7 +2041,7 @@ export const Constants = {
         'rich_text',
       ],
       inventory_reason: ['restock', 'correction', 'return', 'reserve', 'release', 'sale'],
-      notification_channel: ['push', 'sms', 'email'],
+      notification_channel: ['push', 'sms', 'email', 'whatsapp'],
       notification_status: ['queued', 'sent', 'failed', 'skipped'],
       order_status: [
         'pending_payment',

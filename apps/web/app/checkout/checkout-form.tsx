@@ -8,9 +8,9 @@ import { useCart } from '@/lib/cart';
 import { browserClient } from '@/lib/supabase/browser';
 import { AddressForm } from './address-form';
 
-interface Address { id: string; label: string | null; recipientName: string; line1: string; city: string; region: string; hasPin: boolean }
+interface Address { id: string; label: string | null; recipientName: string; phone: string; line1: string; city: string; region: string; hasPin: boolean }
 
-export function CheckoutForm({ addresses }: { addresses: Address[] }) {
+export function CheckoutForm({ addresses, whatsappUpdates }: { addresses: Address[]; whatsappUpdates: boolean }) {
   const router = useRouter();
   const { lines } = useCartLines();
   const { promoCode, clear } = useCart();
@@ -20,6 +20,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   const [carrier, setCarrier] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
 
   const items = (lines ?? []).map((l) => ({ variantId: l.id, quantity: l.quantity }));
   const subtotal = (lines ?? []).reduce((n, l) => n + l.pricePesewas * l.quantity, 0);
@@ -52,6 +53,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   if (!lines) return <p className="pt-4 text-ink-subtle">Loading…</p>;
   if (lines.length === 0) { router.replace('/cart'); return null; }
 
+  const phone = addresses.find((a) => a.id === addressId)?.phone;
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
 
   async function pay() {
@@ -61,7 +63,7 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
     try {
       const res = await createCheckout(browserClient(), {
         items, addressId, carrierCode: carrier as 'yango' | 'speedaf' | 'ghana_post_ems', channel: 'web',
-        ...(promoCode ? { promoCode } : {}), returnUrl: `${window.location.origin}/checkout/complete`,
+        ...(promoCode ? { promoCode } : {}), whatsappUpdates: whatsapp, returnUrl: `${window.location.origin}/checkout/complete`,
       });
       clear();
       window.location.assign(res.authorizationUrl);
@@ -136,6 +138,12 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
           <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{formatGHS(subtotal - (discount ?? 0) + (option?.feePesewas ?? 0))}{promoCode && discount === undefined ? '*' : ''}</dd></div>
         </dl>
         <p className="text-xs text-ink-subtle">Pay with Mobile Money (MTN MoMo, Telecel Cash, AT Money) or Visa / Mastercard in Paystack&apos;s secure checkout.</p>
+        {whatsappUpdates && phone && (
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-1 accent-[var(--color-brand-blue)]" />
+            <span>Get updates about this order from ToyMigo on WhatsApp, sent to {phone}.</span>
+          </label>
+        )}
         {error && <p role="alert" className="text-sm text-brand-orange-text">{error}</p>}
         <button type="button" onClick={pay} disabled={!option || paying} className="h-14 rounded-full bg-accent font-semibold disabled:opacity-50">
           {paying ? 'Opening Paystack…' : 'Pay securely'}

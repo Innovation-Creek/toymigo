@@ -460,7 +460,7 @@ Always check Paystack first. Guessing can refund a customer twice.
   {
     slug: 'settings',
     title: 'Settings and promo codes',
-    summary: 'Contacts, refund limit, delivery rates, the Accra zone and discounts.',
+    summary: 'Contacts, refund limit, delivery rates, the Accra zone, discounts and WhatsApp.',
     who: 'Admins',
     body: `
 ## Change our contact details
@@ -517,6 +517,26 @@ A new code is on straight away unless you give it a start time or set **Switched
 ## Stop a promo code
 
 Set **Switched on** to Off and press **Save** beside the code. Codes can't be deleted or renamed. The line under each code says whether it is live, ended or used up.
+
+## Set up WhatsApp order updates
+
+Customers who tick the WhatsApp box at checkout get a message when their order is paid, out for delivery, delivered or refunded. The box only shows while updates are switched on.
+
+You need a Meta business account with WhatsApp first. Use a phone number that isn't already in the WhatsApp app on someone's phone.
+
+1. In Meta's WhatsApp Manager, add a payment method. Meta charges for these messages.
+2. Create one template for each update you want, in the **Utility** category. Copy the suggested names and texts from [WhatsApp](/settings/whatsapp). Keep the {{1}}: the order number goes there.
+3. Wait until Meta approves the templates.
+4. Ask whoever looks after the website to add Meta's access token to the server as **WHATSAPP_ACCESS_TOKEN**. Never type it into this console or send it in a chat.
+5. In [WhatsApp](/settings/whatsapp), enter the **Phone number ID** from Meta, choose the language of the templates and press **Save** with updates still off.
+6. Under **Send a test**, enter your own number and press **Send test**. Check the message arrives.
+7. Set **Order updates** to On and press **Save**.
+
+To stop one update, clear its template name and save. To stop them all, set **Order updates** to Off.
+
+**Last 7 days** shows how many messages WhatsApp accepted and the latest problem. A message that was accepted can still fail to reach a phone that is off or no longer on WhatsApp.
+
+Replies to this number don't reach the console or anyone's phone, so keep your support number for chats.
 `,
   },
   {

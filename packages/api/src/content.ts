@@ -55,6 +55,9 @@ export function toContacts(settings: Record<string, unknown>) {
   return { companyName: text(settings.company_name), supportPhone, supportEmail: text(settings.support_email), whatsappUrl: whatsappChatUrl(supportPhone) };
 }
 
+/** Whether checkout offers WhatsApp order updates (AD-26). */
+export const offersWhatsappUpdates = (settings: Record<string, unknown>) => settings.whatsapp_updates_enabled === true;
+
 /** Published banners for one placement, inside their dates (RLS filters drafts and dates). */
 export async function listBanners(client: Client, placement: string) {
   return must(await client.from('banners')
