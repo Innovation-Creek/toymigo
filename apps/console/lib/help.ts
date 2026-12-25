@@ -481,7 +481,7 @@ Always check Paystack first. Guessing can refund a customer twice.
   {
     slug: 'settings',
     title: 'Settings and promo codes',
-    summary: 'Contacts, refund limit, delivery rates, the Accra zone, discounts, offline payments and WhatsApp.',
+    summary: 'Contacts, refund limit, delivery rates, the Accra zone, discounts, payments and WhatsApp.',
     who: 'Admins',
     body: `
 ## Change our contact details
@@ -538,6 +538,16 @@ A new code is on straight away unless you give it a start time or set **Switched
 ## Stop a promo code
 
 Set **Switched on** to Off and press **Save** beside the code. Codes can't be deleted or renamed. The line under each code says whether it is live, ended or used up.
+
+## Set up online payments
+
+Open [Payments](/settings/payments). Customers pay online through Paystack.
+
+- **Pay online**: choose Off to stop new online payments, for example if Paystack has a problem. Customers who already reached Paystack can still finish, and those orders are marked paid as usual. If no offline way is on either, nobody can check out.
+- **Customers can use**: tick Mobile Money, cards or both, then press **Save**. A way must also be switched on in the Paystack dashboard.
+- **Check connection**: shows whether the shop takes real payments (live mode), Paystack test payments (test mode) or none (demo mode), and whether Paystack accepts our key.
+
+The Paystack secret key isn't in the console, because it can move money. Ask the technical team to change it.
 
 ## Set up offline payments
 

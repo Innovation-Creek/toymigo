@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireStaff } from '@/lib/staff';
 
-export interface ActionState { ok?: boolean; error?: string }
+export interface ActionState { ok?: boolean; error?: string; message?: string }
 
 const statusInput = z.object({ orderId: z.guid(), to: z.enum(ORDER_STATUSES) });
 

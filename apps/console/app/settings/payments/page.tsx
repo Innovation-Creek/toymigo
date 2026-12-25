@@ -1,10 +1,10 @@
-import { offlinePaymentsFrom } from '@toymigo/core';
+import { offlinePaymentsFrom, paystackFrom } from '@toymigo/core';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { Field, SETTINGS_NAV, SubNav } from '@/components/form-bits';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
-import { saveOfflinePayments } from '../actions';
+import { checkPaystack, saveOfflinePayments, savePaystack } from '../actions';
 
 export const metadata = { title: 'Payments' };
 
@@ -14,17 +14,38 @@ const OnOff = ({ name, on }: { name: string; on: boolean }) => (
 
 export default async function Payments() {
   const { client, user, roles } = await requireStaff('admin');
-  const { data, error } = await client.from('site_settings').select('key, value').eq('key', 'offline_payments').maybeSingle();
-  const c = offlinePaymentsFrom({ offline_payments: data?.value });
+  const { data, error } = await client.from('site_settings').select('key, value').in('key', ['offline_payments', 'paystack']);
+  const settings = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  const c = offlinePaymentsFrom(settings);
+  const paystack = paystackFrom(settings);
   return (
     <Shell roles={roles} email={user.email}>
       <h1 className="text-2xl font-bold">Settings</h1>
       <SubNav items={SETTINGS_NAV} current="/settings/payments" />
-      {error ? <p role="alert">Could not load the payment settings.</p> : (
+      {error ? <p role="alert">Could not load the payment settings.</p> : (<>
+        <section className="card flex flex-col gap-3">
+          <h2 className="font-bold">Online payments (Paystack)</h2>
+          <p className="text-sm text-ink-subtle">
+            Customers pay on Paystack&apos;s page, and orders are marked paid automatically. <Link href="/help/settings#set-up-online-payments" className="font-semibold text-brand-blue">How this works</Link>
+          </p>
+          <ActionForm action={savePaystack} className="flex flex-col gap-4">
+            <Field label="Pay online" hint="If this is off and no offline way is on, nobody can check out."><select name="enabled" defaultValue={String(paystack.enabled)} className="field max-w-xs"><option value="true">On</option><option value="false">Off</option></select></Field>
+            <fieldset className="flex flex-col gap-2 text-sm">
+              <legend className="mb-1 font-semibold">Customers can use</legend>
+              <label className="flex items-center gap-2"><input type="checkbox" name="mobile_money" defaultChecked={paystack.channels.includes('mobile_money')} /> Mobile Money (MTN MoMo, Telecel Cash, AT Money)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="card" defaultChecked={paystack.channels.includes('card')} /> Visa and Mastercard</label>
+            </fieldset>
+            <button className="btn self-start">Save</button>
+          </ActionForm>
+          <ActionForm action={checkPaystack} className="flex flex-wrap items-center gap-2">
+            <button className="btn btn-secondary">Check connection</button>
+            <span className="text-sm text-ink-subtle">Shows whether the shop takes real, test or demo payments.</span>
+          </ActionForm>
+        </section>
         <section className="card flex flex-col gap-3">
           <h2 className="font-bold">Offline payments</h2>
           <p className="text-sm text-ink-subtle">
-            Other ways to pay, next to Paystack. An admin confirms each payment on the order after checking the account. <Link href="/help/settings#set-up-offline-payments" className="font-semibold text-brand-blue">How this works</Link>
+            Ways to pay without Paystack. An admin confirms each payment on the order after checking the account. <Link href="/help/settings#set-up-offline-payments" className="font-semibold text-brand-blue">How this works</Link>
           </p>
           <ActionForm action={saveOfflinePayments} className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start gap-3">
@@ -45,7 +66,7 @@ export default async function Payments() {
             <button className="btn self-start">Save</button>
           </ActionForm>
         </section>
-      )}
+      </>)}
     </Shell>
   );
 }

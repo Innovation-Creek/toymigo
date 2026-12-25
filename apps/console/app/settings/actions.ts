@@ -1,6 +1,6 @@
 'use server';
 import { toE164Ghana } from '@toymigo/api';
-import { WHATSAPP_UPDATES, offlinePaymentsSchema, parseZoneOutline, whatsappConfigSchema, type GeoPolygon } from '@toymigo/core';
+import { PAYSTACK_CHANNELS, WHATSAPP_UPDATES, offlinePaymentsSchema, parseZoneOutline, paystackConfigSchema, whatsappConfigSchema, type GeoPolygon, type PaystackCheck } from '@toymigo/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accraTime, cedis, fields } from '@/lib/form';
@@ -186,4 +186,29 @@ export async function saveOfflinePayments(_: ActionState, form: FormData): Promi
   if (error) return { error: 'Could not save the payment settings.' };
   revalidatePath('/settings/payments');
   return { ok: true };
+}
+
+/** AD-28: paying online. The secret key is a function secret, never entered here. */
+export async function savePaystack(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const value = paystackConfigSchema.safeParse({ enabled: form.get('enabled') === 'true', channels: PAYSTACK_CHANNELS.filter((c) => form.get(c) === 'on') });
+  if (!value.success) return { error: 'Tick at least one way to pay. To stop online payments, choose Off.' };
+  const { error } = await client.from('site_settings').upsert({ key: 'paystack', value: value.data, is_public: true }, { onConflict: 'key' });
+  if (error) return { error: 'Could not save the Paystack settings.' };
+  revalidatePath('/settings/payments');
+  return { ok: true };
+}
+
+const PAYSTACK_MODES: Record<PaystackCheck['mode'], string> = {
+  live: 'Connected in live mode: customers pay real money.',
+  test: 'Connected in test mode: only Paystack\'s test cards and numbers work.',
+  demo: 'Demo mode: a stand-in page is used and no money moves.',
+};
+
+export async function checkPaystack(): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const { data, error } = await client.functions.invoke<PaystackCheck>('paystack-test', { body: {} });
+  if (data) return { ok: true, message: PAYSTACK_MODES[data.mode] };
+  const body = await (error as { context?: Response }).context?.json().catch(() => null);
+  return { error: body?.error?.message ?? 'Could not check the connection.' };
 }
