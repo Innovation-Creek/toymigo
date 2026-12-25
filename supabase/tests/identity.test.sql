@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(25);
 -- Start from an empty dataset; the rollback at the end restores the seed.
 truncate auth.users, public.products, public.categories, public.brands, public.collections, public.promotions,
   public.pages, public.banners, public.announcements, public.home_sections, public.site_settings, public.faqs,
@@ -24,6 +24,18 @@ select is(
   (select count(*) from pg_tables t join pg_class c on c.relname = t.tablename and c.relnamespace = 'public'::regnamespace
    where t.schemaname = 'public' and not c.relrowsecurity)::int,
   0, 'every public table has RLS enabled');
+
+-- Sign-up name: customers type it, so a bad one must never stop the account being created.
+insert into auth.users (id, email, aud, role, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000c1', 'c1@example.test', 'authenticated', 'authenticated', '{"full_name":"  Ama Mensah "}'),
+  ('00000000-0000-0000-0000-0000000000c2', 'c2@example.test', 'authenticated', 'authenticated', '{"full_name":"   "}'),
+  ('00000000-0000-0000-0000-0000000000c3', 'c3@example.test', 'authenticated', 'authenticated', jsonb_build_object('full_name', repeat('é', 500))),
+  ('00000000-0000-0000-0000-0000000000c4', 'c4@example.test', 'authenticated', 'authenticated', '{"full_name":"Kofi","role":"admin"}');
+select is((select full_name from public.profiles where email = 'c1@example.test'), 'Ama Mensah', 'the name typed at sign-up is saved, trimmed');
+select is((select full_name from public.profiles where email = 'c2@example.test'), null, 'a blank sign-up name is stored as no name');
+select is((select char_length(full_name) from public.profiles where email = 'c3@example.test'), 120, 'an over-long sign-up name is cut, not refused');
+select is((select count(*) from public.staff_roles where user_id = '00000000-0000-0000-0000-0000000000c4')::int, 0, 'sign-up data cannot grant a staff role');
+delete from auth.users where email like 'c_@example.test';
 
 -- Anonymous
 set local role anon;
