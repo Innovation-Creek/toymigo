@@ -6,7 +6,7 @@ Five phases, each ending at a gate that proves the phase works before the next s
 
 ## Phase 0 · Foundations
 - [x] Monorepo: pnpm workspaces, Turborepo, TS strict, ESLint, Prettier
-- [ ] Supabase projects: local ✓, staging, production
+- [ ] Supabase projects: local ✓, staging, production (schema ✓ 2026-12-25; functions, secrets, auth settings, PITR and real rates remain)
 - [x] Migrations: foundation, identity, catalogue, content, commerce, carriers, platform
 - [x] RLS policies + pgTAP tests for every table
 - [ ] Auth: phone OTP (OD-1 provider), email ✓, Google; staff TOTP MFA ✓
