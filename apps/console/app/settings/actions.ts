@@ -1,6 +1,6 @@
 'use server';
 import { toE164Ghana } from '@toymigo/api';
-import { WHATSAPP_UPDATES, parseZoneOutline, whatsappConfigSchema, type GeoPolygon } from '@toymigo/core';
+import { WHATSAPP_UPDATES, offlinePaymentsSchema, parseZoneOutline, whatsappConfigSchema, type GeoPolygon } from '@toymigo/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accraTime, cedis, fields } from '@/lib/form';
@@ -166,4 +166,24 @@ export async function sendWhatsappTest(_: ActionState, form: FormData): Promise<
   if (!error) return { ok: true };
   const body = await (error as { context?: Response }).context?.json().catch(() => null);
   return { error: body?.error?.message ?? 'Could not send the test message.' };
+}
+
+/** AD-27: MoMo/bank transfer and pay on delivery. Public, so checkout can offer them and show where to pay. */
+export async function saveOfflinePayments(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = fields(form);
+  const phone = ghanaPhone.safeParse(input.momoNumber);
+  if (!phone.success) return { error: 'Enter the MoMo number as a Ghana phone number, e.g. 024 123 4567.' };
+  const max = cedis(form.get('maxOnDelivery'));
+  if (max === null || max <= 0) return { error: 'Enter the largest pay-on-delivery order like 5000.00' };
+  const value = offlinePaymentsSchema.safeParse({
+    transfer: input.transfer === 'true', onDelivery: input.onDelivery === 'true', momoNumber: phone.data,
+    momoName: String(input.momoName ?? '').trim(), holdHours: Number(input.holdHours), maxOnDeliveryPesewas: max,
+    ...(input.bankDetails ? { bankDetails: String(input.bankDetails).trim() } : {}),
+  });
+  if (!value.success) return { error: 'Check the account name and the hours (1 to 72).' };
+  const { error } = await client.from('site_settings').upsert({ key: 'offline_payments', value: value.data, is_public: true }, { onConflict: 'key' });
+  if (error) return { error: 'Could not save the payment settings.' };
+  revalidatePath('/settings/payments');
+  return { ok: true };
 }

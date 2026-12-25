@@ -324,11 +324,11 @@ The question shows on any page that has an **FAQ list** block for that group. Un
     body: `
 ## What each status means
 
-- **Awaiting payment**: the customer reached payment and hasn't finished.
-- **Paid**: Paystack confirmed the money. Start packing.
+- **Awaiting payment**: the customer hasn't paid, or an admin hasn't confirmed their transfer yet.
+- **Paid**: the money is confirmed. Start packing.
 - **Payment failed**: nobody paid in time. There is nothing to do.
 - **On hold**: money came in but something is wrong. See [An order is on hold](/help/orders#an-order-is-on-hold).
-- **Packing**: someone is preparing it.
+- **Packing**: someone is preparing it. Pay-on-delivery orders start here, before they are paid.
 - **Ready for dispatch**: boxed and waiting for the courier.
 - **Out for delivery**: the courier has it.
 - **Delivered**: the customer has it.
@@ -336,7 +336,26 @@ The question shows on any page that has an **FAQ list** block for that group. Un
 - **Cancelled**: stopped before delivery.
 - **Refunded**: all the money went back.
 
-Only Paystack can mark an order as paid. Staff can't, even with a screenshot from the customer. Never send goods for an order that doesn't say Paid.
+Paystack marks online orders as paid. An admin confirms the others: see [Confirm an offline payment](/help/orders#confirm-an-offline-payment). A screenshot from the customer is never proof. Never send goods for an order that is still Awaiting payment.
+
+## Confirm an offline payment
+
+For orders paid by MoMo or bank transfer, and for pay on delivery. Only admins can do this, and your name is saved with it.
+
+1. Open [Orders](/orders). Unpaid ones are listed under **Offline payments to confirm**.
+2. Check the MoMo or bank account itself, not a message or screenshot from the customer. Look for the order number and the exact amount.
+3. Open the order, enter the **Transaction ID** and the **Amount received**, and press **Confirm payment**.
+
+If the amount is wrong, don't confirm it. Call the customer and ask for the rest, or send the money back. If you confirm a late payment and the toy has sold out, the order goes On hold.
+
+## Send a pay-on-delivery order
+
+1. Pack it and book Yango as usual. The order shows how much the customer owes.
+2. Tell the courier not to hand over the toy until you call. The courier doesn't take money for us.
+3. When the courier arrives, the customer sends the money by MoMo. An admin checks the account and confirms it on the order.
+4. Tell the courier to hand over the toy.
+
+If the customer refuses it or doesn't pay, have the toy brought back. If the order says Out for delivery, press **Mark delivery failed**. When the toy is back and fit to sell, press **Mark cancelled**: its units go back on sale by themselves, so don't add them again.
 
 ## Find an order
 
@@ -389,12 +408,12 @@ You can cancel a paid order until it is ready for dispatch. If it is ready, pres
 
 1. Press **Mark cancelled**.
 2. [Refund the customer](/help/refunds#refund-a-customer). Cancelling doesn't send the money back.
-3. [Put the units back in stock](/help/stock#put-stock-back-after-a-cancelled-order).
+3. [Put the units back in stock](/help/stock#put-stock-back-after-a-cancelled-order), unless it was an unpaid pay-on-delivery order: those go back by themselves.
 4. If a courier is booked, contact them to stop the trip. The console doesn't do it.
 
 A cancelled order can't be opened again.
 
-You rarely need to cancel an order that is awaiting payment: it ends by itself after about 30 minutes. If you do cancel it, its units go back on sale at once. A customer who was already paying may still be charged, so check the order again later and refund any payment.
+You rarely need to cancel an order that is awaiting payment: it ends by itself after about 30 minutes, or after the hours in [Payments](/settings/payments) for a MoMo or bank transfer. If you do cancel it, its units go back on sale at once. A customer who was already paying may still be charged, so check the order again later and refund any payment.
 
 ## What the customer is told
 
@@ -420,7 +439,9 @@ You can refund an order that is Paid, On hold, Delivery failed, Delivered or Can
 3. Write the reason in words a colleague will understand later.
 4. Press **Request refund**.
 
-The money goes back through Paystack to the way the customer paid. Never refund from your own Mobile Money.
+If the customer paid online, the money goes back through Paystack. Never refund from your own Mobile Money.
+
+If they paid by MoMo, bank transfer or on delivery, Paystack can't send it back. Once the refund says **Approved: send the money back**, an admin sends it from the business account, enters the transaction ID and presses **It was refunded**.
 
 ## When an admin must approve
 
@@ -460,7 +481,7 @@ Always check Paystack first. Guessing can refund a customer twice.
   {
     slug: 'settings',
     title: 'Settings and promo codes',
-    summary: 'Contacts, refund limit, delivery rates, the Accra zone, discounts and WhatsApp.',
+    summary: 'Contacts, refund limit, delivery rates, the Accra zone, discounts, offline payments and WhatsApp.',
     who: 'Admins',
     body: `
 ## Change our contact details
@@ -518,6 +539,17 @@ A new code is on straight away unless you give it a start time or set **Switched
 
 Set **Switched on** to Off and press **Save** beside the code. Codes can't be deleted or renamed. The line under each code says whether it is live, ended or used up.
 
+## Set up offline payments
+
+Open [Payments](/settings/payments). Both ways are off until you switch them on.
+
+- **MoMo or bank transfer**: the customer places the order, sees where to send the money, and you send the toy after an admin confirms it. The stock is held for the hours you set, then goes back on sale.
+- **Pay on delivery**: only for addresses in the Accra zone and orders up to the amount you set. The customer pays by MoMo at the door. If they refuse the toy, we still pay the courier.
+
+Enter the **MoMo number** and the exact **Name on the MoMo account**, then press **Save**. Customers send money to these, so ask a second person to check them. A customer can have only one unpaid offline order at a time.
+
+If you change the number while people still owe money, they see the new one.
+
 ## Set up WhatsApp order updates
 
 Customers who tick the WhatsApp box at checkout get a message when their order is paid, out for delivery, delivered or refunded. The box only shows while updates are switched on.
@@ -573,7 +605,7 @@ Use JPG, PNG or WebP up to 5 MB. Photos from an iPhone may be HEIC files: export
 
 1. Find the order by its number and look at its status and its payments.
 2. If it says Paid or later, the money arrived. Tell the customer what happens next.
-3. If it says Awaiting payment, wait a few minutes and reload.
+3. If it says Awaiting payment, wait a few minutes and reload. For a MoMo or bank transfer, an admin has to [confirm it](/help/orders#confirm-an-offline-payment).
 4. If it says Payment failed, ask an admin to look for the payment in the Paystack dashboard, using the reference on the order.
 
 Don't send the goods, and don't ask the customer to pay again, until you know where the money is.
@@ -582,6 +614,7 @@ Don't send the goods, and don't ask the customer to pay again, until you know wh
 
 - **No delivery option**: there are no rates for their region, or the box is too heavy or too long. An admin can check [Settings](/settings).
 - **The item is sold out**: other customers may be holding the last units. They are let go after about 30 minutes if nobody pays.
+- **They already have an unpaid order**: a customer can have one unpaid offline order at a time. Confirm or cancel it first.
 - **A promo code is refused**: check in [Promo codes](/settings/promotions) that it is live and that the order reaches the minimum. Thank-you codes work only for the customer who got them.
 
 ## Yango won't book

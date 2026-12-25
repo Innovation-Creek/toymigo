@@ -48,7 +48,7 @@ export const CONTENT_NAV = [
 ];
 
 export const SETTINGS_NAV = [
-  { href: '/settings', label: 'Site & delivery' }, { href: '/settings/zone', label: 'Accra zone' }, { href: '/settings/promotions', label: 'Promo codes' }, { href: '/settings/whatsapp', label: 'WhatsApp' },
+  { href: '/settings', label: 'Site & delivery' }, { href: '/settings/zone', label: 'Accra zone' }, { href: '/settings/promotions', label: 'Promo codes' }, { href: '/settings/payments', label: 'Payments' }, { href: '/settings/whatsapp', label: 'WhatsApp' },
 ];
 
 export const STATUS_TINT: Record<string, string> = {

@@ -92,7 +92,7 @@ export async function updateProfile(client: Client, input: ProfileInput) {
 }
 
 const ORDER_FIELDS = `id, number, status, created_at, paid_at, subtotal_pesewas, discount_pesewas, delivery_fee_pesewas,
-  total_pesewas, carrier_code, shipping_address,
+  total_pesewas, carrier_code, shipping_address, payment_method, reservation_expires_at,
   order_items(product_name, sku, colour, unit_price_pesewas, quantity, line_total_pesewas, product_id, variant_id,
     products(specs, product_media(storage_path, alt, sort_order))),
   payments(reference, channel, status),

@@ -119,3 +119,26 @@ export async function resolveRefund(_: ActionState, form: FormData): Promise<Act
   revalidatePath(`/orders/${input.data.orderId}`);
   return { ok: true };
 }
+
+const confirmInput = z.object({ orderId: z.guid(), reference: z.string().trim().min(3).max(60), amount: z.string() });
+const CONFIRM_ERRORS: Record<string, string> = {
+  amount_mismatch: 'That isn\'t the order total. Don\'t confirm a different amount: call the customer.',
+  reference_used: 'That transaction ID was already used for another order. Check it again.',
+  invalid_reference: 'Enter the transaction ID from the MoMo or bank message (letters, numbers, . / - only).',
+  already_paid: 'This order is already paid.',
+  wrong_status: 'This order was cancelled or closed. Send the money back to the customer.',
+};
+
+/** AD-27: an admin has seen the money in the account. The database checks role, MFA, amount and reuse. */
+export async function confirmOfflinePayment(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = confirmInput.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: 'Enter the transaction ID and the amount.' };
+  let amount: number;
+  try { amount = toPesewas(input.data.amount); } catch { return { error: 'Enter the amount like 120.00' }; }
+  const { error } = await client.rpc('confirm_offline_payment', { p_order_id: input.data.orderId, p_reference: input.data.reference, p_amount_pesewas: amount });
+  if (error) return { error: CONFIRM_ERRORS[error.message] ?? 'Could not confirm the payment.' };
+  revalidatePath(`/orders/${input.data.orderId}`);
+  revalidatePath('/orders');
+  return { ok: true };
+}

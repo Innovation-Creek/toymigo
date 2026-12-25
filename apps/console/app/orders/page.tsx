@@ -1,4 +1,4 @@
-import { CARRIER_LABELS, formatGHS, ORDER_STATUSES, ORDER_STATUS_LABELS, type CarrierCode } from '@toymigo/core';
+import { CARRIER_LABELS, formatGHS, ORDER_STATUSES, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, type CarrierCode, type PaymentMethod } from '@toymigo/core';
 import Link from 'next/link';
 import { z } from 'zod';
 import { Shell } from '@/components/shell';
@@ -18,6 +18,10 @@ export default async function Orders({ searchParams }: PageProps<'/orders'>) {
   const { data: awaiting } = roles.includes('admin')
     ? await client.from('refunds').select('id, amount_pesewas, reason, orders(id, number)').eq('status', 'requested').order('created_at')
     : { data: [] };
+  const { data: unpaid } = roles.includes('admin')
+    ? await client.from('orders').select('id, number, status, total_pesewas, payment_method').neq('payment_method', 'paystack').is('paid_at', null)
+      .in('status', ['pending_payment', 'packing', 'ready_for_dispatch', 'out_for_delivery', 'delivery_failed', 'delivered']).order('created_at')
+    : { data: [] };
   return (
     <Shell roles={roles} email={user.email}>
       <h1 className="text-2xl font-bold">Orders</h1>
@@ -33,6 +37,18 @@ export default async function Orders({ searchParams }: PageProps<'/orders'>) {
                 </li>
               );
             })}
+          </ul>
+        </section>
+      )}
+      {!!unpaid?.length && (
+        <section className="card flex flex-col gap-2" aria-labelledby="unpaid-offline">
+          <h2 id="unpaid-offline" className="font-bold">Offline payments to confirm</h2>
+          <ul className="flex flex-col gap-1">
+            {unpaid.map((o) => (
+              <li key={o.id}>
+                <Link href={`/orders/${o.id}`} className="font-semibold text-brand-blue underline">{o.number}</Link> · {formatGHS(o.total_pesewas)} · {PAYMENT_METHOD_LABELS[o.payment_method as PaymentMethod]} · {ORDER_STATUS_LABELS[o.status]}
+              </li>
+            ))}
           </ul>
         </section>
       )}

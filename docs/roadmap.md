@@ -30,6 +30,7 @@ Five phases, each ending at a gate that proves the phase works before the next s
 - [x] Order tracking page (Realtime), receipts by push (`notify` scheduled); SMS waits for the gateway (AD-8)
 - [x] Console order desk: statuses, To-book queue, waybill entry, refunds (request, approval above the threshold, `refund-process`)
 - [x] `delivery-dispatch`, `delivery-sync` (scheduled)
+- [x] Offline payments: MoMo or bank transfer, and pay on delivery in Accra (AD-27); off until an Admin sets them up in Settings → Payments
 
 **Gate:** paid orders delivered end to end in staging and in a live pilot (Accra via Yango and at least one Speedaf and one EMS order).
 

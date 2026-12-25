@@ -1,6 +1,6 @@
 # Payments (Paystack)
 
-An order counts as paid **only** after Paystack's signed webhook is verified and the transaction is re-verified with Paystack's API.
+An online order counts as paid **only** after Paystack's signed webhook is verified and the transaction is re-verified with Paystack's API. An offline order (below) is paid only when an Admin confirms it.
 
 ## Checkout and payment flow
 
@@ -39,6 +39,21 @@ sequenceDiagram
 5. Mark the event processed. On processing error return 500 so Paystack retries; the stored event is reprocessed.
 6. Enqueue receipt notifications (SMS + push).
 
+## Offline payments (AD-27)
+
+`checkout-create` takes `paymentMethod`: `paystack` (default), `transfer` or `on_delivery`. The offline ones go through `create_offline_order()`, which wraps `create_order()` and checks `site_settings.offline_payments`; no Paystack call is made.
+
+| | `transfer` | `on_delivery` |
+| --- | --- | --- |
+| Offered | Everywhere | Accra zone (Yango), up to `maxOnDeliveryPesewas` |
+| Starts as | `pending_payment`, stock reserved for `holdHours` | `packing`, stock reserved until paid, delivery row created |
+| Confirming | `mark_order_paid()` → `paid` | Sets `paid_at` and records the sale; status unchanged |
+| Not paid | Expires like any unpaid order; a late payment can still be confirmed | Staff cancel it; the reservation is released |
+
+- `confirm_offline_payment()` needs `can('admin')`, the exact total and a transaction ID never used before; it writes a `payments` row (`OFFLINE-<id>`, `confirmed_by`).
+- `paid_at`, not the status, says whether an offline order is paid.
+- Refunds follow the same request and approval steps, but `refund-process` skips them: an Admin sends the money and records it with `resolve_refund()`.
+
 ## Refunds
 
 1. Support (with MFA) requests a refund on the order page. A trigger caps it at the payment amount minus refunds not rejected or failed, and only for `on_hold`, `paid`, `delivery_failed`, `delivered` or `cancelled` orders.
@@ -67,5 +82,5 @@ sequenceDiagram
 ## Notes
 
 - Card and MoMo details never touch ToyMigo apps (Paystack checkout) → minimal PCI DSS scope.
-- Paystack fees absorbed at launch (OD-5). No pay-on-delivery in v1 (OD-6).
+- Paystack fees absorbed at launch (OD-5). Pay on delivery: AD-27.
 - Test keys in local and staging; live keys only in production.

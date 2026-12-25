@@ -15,7 +15,7 @@ Read `docs/architecture.md` before any structural change. The full design lives 
 
 1. **Money is integer pesewas** (`bigint`, GHS × 100) everywhere: database, functions, apps. Format only at the edge with `formatGHS()` from `@toymigo/core`. Never use floats for money.
 2. **The server sets prices, totals and stock.** Clients send only variant IDs, quantities, address ID and chosen carrier. Never trust a total from a client.
-3. **Paystack's verified webhook is the only thing that marks an order paid.** Redirects and app callbacks only show status; they never change it.
+3. **Only a verified payment marks an order paid**: Paystack's signed webhook (or the reconcile job) for online orders, and an Admin with MFA through `confirm_offline_payment()` for offline ones (AD-27). Redirects and app callbacks only show status; they never change it.
 4. **Clients never call Paystack, Yango, Speedaf or Ghana Post directly.** All provider calls go through Edge Functions in `supabase/functions/`.
 5. **One carrier per order, chosen from the address**: Yango inside the Accra zone (automatic); outside it the customer picks Speedaf Ghana or Ghana Post EMS. All carriers go through the adapter in `supabase/functions/_shared/carriers/`. See `docs/delivery.md`.
 6. **Every table has RLS enabled** with explicit policies. The service-role key is used only inside Edge Functions, never in an app bundle or the console.
