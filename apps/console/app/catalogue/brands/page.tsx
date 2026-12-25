@@ -27,7 +27,7 @@ export default async function Brands() {
               {b.logo_path
                 ? <img src={mediaUrl(env.url, 'product-media', b.logo_path)} alt={`${b.name} logo`} className="h-12 w-20 rounded-lg bg-cream object-contain" />
                 : <span className="flex h-12 w-20 items-center justify-center rounded-lg bg-cream text-xs text-ink-subtle">No logo</span>}
-              <ActionForm action={saveBrand} className="flex flex-1 flex-wrap items-end gap-2">
+              <ActionForm action={saveBrand} imagesTo="product-media" className="flex flex-1 flex-wrap items-end gap-2">
                 <input type="hidden" name="id" value={b.id} />
                 <Field label="Name" className="flex-1"><input name="name" required defaultValue={b.name} maxLength={80} className="field" /></Field>
                 <Field label={b.logo_path ? 'Replace logo' : 'Logo'} hint={LOGO_HINT}><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm font-normal" /></Field>
@@ -42,7 +42,7 @@ export default async function Brands() {
             </div>
           );
         })}
-        <ActionForm action={saveBrand} className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
+        <ActionForm action={saveBrand} imagesTo="product-media" className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
           <Field label="New brand" className="flex-1"><input name="name" required maxLength={80} placeholder="e.g. Demo Rides" className="field" /></Field>
           <Field label="Logo (optional)" hint={LOGO_HINT}><input name="logo" type="file" accept="image/jpeg,image/png,image/webp" className="text-sm font-normal" /></Field>
           <button className="btn">Add</button>

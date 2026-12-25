@@ -66,7 +66,7 @@ export default async function Banners() {
               <StatusPill status={b.status} />
               <span className="text-sm text-ink-subtle">{BANNER_PLACEMENTS[b.placement as keyof typeof BANNER_PLACEMENTS] ?? b.placement}</span>
             </div>
-            <ActionForm action={saveBanner} className="flex flex-wrap items-end gap-2">
+            <ActionForm action={saveBanner} imagesTo="content-media" className="flex flex-wrap items-end gap-2">
               <BannerFields b={b} />
               <button className="btn btn-secondary">Save</button>
             </ActionForm>
@@ -84,7 +84,7 @@ export default async function Banners() {
             </div>
           </div>
         ))}
-        <ActionForm action={saveBanner} className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
+        <ActionForm action={saveBanner} imagesTo="content-media" className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
           <h3 className="w-full font-semibold">New banner</h3>
           <BannerFields b={null} />
           <button className="btn">Add</button>

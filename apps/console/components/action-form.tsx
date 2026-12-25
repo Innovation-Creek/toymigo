@@ -1,11 +1,27 @@
 'use client';
 import { useActionState, type ReactNode } from 'react';
 import type { ActionState } from '@/app/orders/actions';
+import { uploadImages, type Bucket } from '@/lib/storage';
+import { browserClient } from '@/lib/supabase/browser';
 
-export function ActionForm({ action, children, className }: {
-  action: (s: ActionState, f: FormData) => Promise<ActionState>; children: ReactNode; className?: string;
+type Action = (s: ActionState, f: FormData) => Promise<ActionState>;
+
+/** Uploads the form's images from the browser first, so the action only receives their paths. */
+const withImages = (action: Action, bucket: Bucket): Action => async (state, form) => {
+  const client = browserClient();
+  const up = await uploadImages(client, bucket, form);
+  if ('error' in up) return up;
+  const result = await action(state, form);
+  // Images the action never used; ones it did use have moved, so this leaves them alone.
+  if (result.error && up.paths.length) await client.storage.from(bucket).remove(up.paths);
+  return result;
+};
+
+/** Set `imagesTo` on any form with file inputs. */
+export function ActionForm({ action, children, className, imagesTo }: {
+  action: Action; children: ReactNode; className?: string; imagesTo?: Bucket;
 }) {
-  const [state, run, pending] = useActionState(action, {});
+  const [state, run, pending] = useActionState(imagesTo ? withImages(action, imagesTo) : action, {});
   return (
     <form action={run} className={className}>
       <fieldset disabled={pending} className="contents">{children}</fieldset>
