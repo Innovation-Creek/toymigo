@@ -157,7 +157,7 @@ export default async function EditProduct({ params }: PageProps<'/catalogue/[id]
             </li>
           ))}
         </ul>
-        <ActionForm action={addPhoto} className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
+        <ActionForm action={addPhoto} imagesTo="product-media" className="flex flex-wrap items-end gap-2 rounded-xl bg-cream p-4">
           <input type="hidden" name="productId" value={p.id} />
           <Field label="New photo" hint="JPG, PNG or WebP, up to 5 MB"><input name="image" type="file" required accept="image/jpeg,image/png,image/webp" className="text-sm font-normal" /></Field>
           <Field label="Description (alt text)" className="flex-1"><input name="alt" required maxLength={200} placeholder={`${p.name} in blue, side view`} className="field" /></Field>

@@ -60,7 +60,7 @@ export default async function Catalogue() {
       </div>
       <section className="card">
         <h2 className="mb-3 font-bold">New product (saved as draft, then opens the full editor)</h2>
-        <ActionForm action={createProduct} className="grid gap-3 sm:grid-cols-3">
+        <ActionForm action={createProduct} imagesTo="product-media" className="grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-sm font-semibold">Name<input name="name" required className="field" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">Model<input name="model" placeholder="OYT-000" className="field" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">Category<select name="categoryId" required className="field">{(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

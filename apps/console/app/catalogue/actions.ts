@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { accraTime, cedis, contentStatus, fields, slugify, withSchedule } from '@/lib/form';
 import { requireStaff, revalidateStorefront } from '@/lib/staff';
-import { dropImages, isFile, putImage } from '@/lib/storage';
+import { dropImages, isUploaded, putImage } from '@/lib/storage';
 import type { ActionState } from '../orders/actions';
 
 const done = async (): Promise<ActionState> => {
@@ -74,7 +74,7 @@ export async function createProduct(_: ActionState, form: FormData): Promise<Act
   if (steps.some((s) => s.error)) return { error: 'Product saved, but the variant or category failed. Check the SKU is unique.' };
 
   const image = form.get('image');
-  if (image instanceof File && image.size > 0) {
+  if (isUploaded(image)) {
     const err = await uploadImage(client, product.id, slug, image, p.alt ?? p.name, 0);
     if (err) return { error: `Product saved, but ${err}` };
   }
@@ -85,7 +85,7 @@ export async function createProduct(_: ActionState, form: FormData): Promise<Act
 type Client = Awaited<ReturnType<typeof requireStaff>>['client'];
 
 /** Returns an error message, or null when the photo is stored and listed. */
-async function uploadImage(client: Client, productId: string, slug: string, image: File, alt: string, sortOrder: number) {
+async function uploadImage(client: Client, productId: string, slug: string, image: string, alt: string, sortOrder: number) {
   const up = await putImage(client, 'product-media', slug, image);
   if ('error' in up) return up.error;
   const { path } = up;
@@ -189,7 +189,7 @@ export async function addPhoto(_: ActionState, form: FormData): Promise<ActionSt
   const { client } = await requireStaff('catalogue_manager');
   const input = z.object({ productId: z.guid(), alt: z.string().trim().min(1).max(200) }).safeParse(fields(form));
   const image = form.get('image');
-  if (!input.success || !(image instanceof File) || image.size === 0) return { error: 'Choose a photo and describe it.' };
+  if (!input.success || !isUploaded(image)) return { error: 'Choose a photo and describe it.' };
   const { data: p } = await client.from('products').select('slug, product_media(sort_order)').eq('id', input.data.productId).single();
   if (!p) return { error: 'Product not found.' };
   const next = Math.max(-1, ...p.product_media.map((m) => m.sort_order)) + 1;
@@ -269,7 +269,7 @@ export async function saveBrand(_: ActionState, form: FormData): Promise<ActionS
     : await client.from('brands').insert({ name, slug: slugify(name) }).select('id, slug, logo_path').single();
   if (saved.error) return { error: saved.error.code === '23505' ? 'A brand with that name already exists.' : 'Could not save the brand.' };
   const logo = form.get('logo');
-  if (isFile(logo)) {
+  if (isUploaded(logo)) {
     const up = await putImage(client, 'product-media', `brand-${saved.data.slug}`, logo);
     if ('error' in up) return { error: `Brand saved without a logo: ${up.error} Upload it again on the brand's row.` };
     const { error } = await client.from('brands').update({ logo_path: up.path }).eq('id', saved.data.id);

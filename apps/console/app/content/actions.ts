@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { accraTime, BANNER_PLACEMENTS, contentStatus, fields, slugify, withSchedule } from '@/lib/form';
 import { requireStaff, revalidateStorefront } from '@/lib/staff';
-import { dropImages, isFile, putImage } from '@/lib/storage';
+import { dropImages, isUploaded, putImage } from '@/lib/storage';
 import type { ActionState } from '../orders/actions';
 
 const done = async (): Promise<ActionState> => {
@@ -139,13 +139,13 @@ export async function saveBanner(_: ActionState, form: FormData): Promise<Action
   if (startsAt && endsAt && endsAt <= startsAt) return { error: 'The end must be after the start.' };
   const mobile = form.get('imageMobile');
   const desktop = form.get('imageDesktop');
-  if (!id && !isFile(mobile)) return { error: 'Choose the phone-size image.' };
+  if (!id && !isUploaded(mobile)) return { error: 'Choose the phone-size image.' };
 
   const { data: old } = id ? await client.from('banners').select('image_mobile_path, image_desktop_path').eq('id', id).single() : { data: null };
   if (id && !old) return { error: 'Banner not found.' };
   const uploaded: string[] = [];
   const upload = async (file: FormDataEntryValue | null, size: string) => {
-    if (!isFile(file)) return undefined;
+    if (!isUploaded(file)) return undefined;
     const up = await putImage(client, 'content-media', `banner-${placement}-${size}`, file);
     if ('error' in up) throw new Error(up.error);
     uploaded.push(up.path);
