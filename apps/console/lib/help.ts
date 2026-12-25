@@ -394,7 +394,7 @@ You can cancel a paid order until it is ready for dispatch. If it is ready, pres
 
 A cancelled order can't be opened again.
 
-Don't cancel an order that is awaiting payment. Leave it, and it ends by itself after about 30 minutes. If you cancel it, its units stay reserved and can't be sold.
+You rarely need to cancel an order that is awaiting payment: it ends by itself after about 30 minutes. If you do cancel it, its units go back on sale at once. A customer who was already paying may still be charged, so check the order again later and refund any payment.
 
 ## What the customer is told
 
@@ -578,7 +578,6 @@ A person with access to the database has to do these:
 - Add or remove staff, change roles, and reset passwords or authenticators.
 - Add a delivery rate for a new region or weight, or switch a courier on or off.
 - Correct a waybill number.
-- Release units left reserved by an unpaid order that was cancelled.
 
 ## Get more help
 
