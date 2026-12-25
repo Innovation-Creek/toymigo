@@ -15,7 +15,7 @@ export default async function Dashboard() {
   const since = new Date(Date.now() - 7 * 864e5).toISOString();
   const sales = roles.some((r) => ['admin', 'support', 'fulfilment'].includes(r));
   const [{ data: orders }, { count: toBook }, report] = await Promise.all([
-    client.from('orders').select('status, total_pesewas, created_at').gte('created_at', since),
+    client.from('orders').select('status, total_pesewas, created_at, payment_method, paid_at').gte('created_at', since),
     client.from('deliveries').select('id', { count: 'exact', head: true }).eq('status', 'awaiting_booking'),
     sales ? client.rpc('sales_report', { p_days: 30 }) : Promise.resolve(null),
   ]);
@@ -23,7 +23,7 @@ export default async function Dashboard() {
   if (report?.error) console.error('sales report failed', report.error.message);
   const trend = thirty?.success ? thirty.data : null;
   const peak = Math.max(1, ...(trend?.days.map((d) => d.revenue_pesewas) ?? [1]));
-  const paid = (orders ?? []).filter((o) => !['pending_payment', 'payment_failed', 'cancelled'].includes(o.status));
+  const paid = (orders ?? []).filter((o) => !['pending_payment', 'payment_failed', 'cancelled'].includes(o.status) && (o.payment_method !== 'on_delivery' || o.paid_at));
   const byStatus = (orders ?? []).reduce<Record<string, number>>((m, o) => ({ ...m, [o.status]: (m[o.status] ?? 0) + 1 }), {});
   return (
     <Shell roles={roles} email={user.email}>

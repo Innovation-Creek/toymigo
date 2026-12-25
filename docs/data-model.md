@@ -76,6 +76,7 @@ stateDiagram-v2
   pending_payment --> payment_failed
   pending_payment --> cancelled
   pending_payment --> on_hold
+  pending_payment --> packing: pay on delivery (AD-27)
   payment_failed --> paid: late webhook, stock available
   payment_failed --> on_hold: late webhook, no stock
   on_hold --> paid

@@ -1,5 +1,6 @@
 // Sends approved refunds to Paystack and settles ones in flight. Called by the console right
 // after approval (staff JWT, support + MFA) and by pg_cron each minute (x-cron-secret).
+// Offline payments (AD-27) are skipped: an Admin sends the money back and records it.
 import { handler, json, requireCronSecret } from '../_shared/http.ts';
 import { createRefund, fetchRefund, PaystackRejected } from '../_shared/paystack.ts';
 import { adminClient, requireStaff } from '../_shared/supabase.ts';
@@ -10,7 +11,8 @@ Deno.serve(handler(async (req) => {
   const admin = adminClient();
 
   const { data: approved, error } = await admin.from('refunds')
-    .select('id, amount_pesewas, payments(reference)').eq('status', 'approved').order('created_at').limit(20);
+    .select('id, amount_pesewas, payments(reference), orders!inner(payment_method)').eq('status', 'approved')
+    .eq('orders.payment_method', 'paystack').order('created_at').limit(20);
   if (error) throw error;
 
   let sent = 0;

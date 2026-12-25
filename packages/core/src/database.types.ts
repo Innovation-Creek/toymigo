@@ -996,6 +996,7 @@ export type Database = {
           id: string;
           number: string;
           paid_at: string | null;
+          payment_method: string;
           promotion_id: string | null;
           reservation_expires_at: string | null;
           shipping_address: NonNullable<Json>;
@@ -1017,6 +1018,7 @@ export type Database = {
           id?: string;
           number: string;
           paid_at?: string | null;
+          payment_method?: string;
           promotion_id?: string | null;
           reservation_expires_at?: string | null;
           shipping_address: NonNullable<Json>;
@@ -1037,6 +1039,7 @@ export type Database = {
           id?: string;
           number?: string;
           paid_at?: string | null;
+          payment_method?: string;
           promotion_id?: string | null;
           reservation_expires_at?: string | null;
           shipping_address?: NonNullable<Json>;
@@ -1109,6 +1112,7 @@ export type Database = {
           amount_pesewas: number;
           authorization_url: string | null;
           channel: string | null;
+          confirmed_by: string | null;
           created_at: string;
           currency: string;
           id: string;
@@ -1123,6 +1127,7 @@ export type Database = {
           amount_pesewas: number;
           authorization_url?: string | null;
           channel?: string | null;
+          confirmed_by?: string | null;
           created_at?: string;
           currency?: string;
           id?: string;
@@ -1136,6 +1141,7 @@ export type Database = {
           amount_pesewas?: number;
           authorization_url?: string | null;
           channel?: string | null;
+          confirmed_by?: string | null;
           created_at?: string;
           currency?: string;
           id?: string;
@@ -1759,6 +1765,49 @@ export type Database = {
         Returns: boolean;
       };
       can: { Args: { wanted: Database['public']['Enums']['staff_role'] }; Returns: boolean };
+      confirm_offline_payment: {
+        Args: { p_amount_pesewas: number; p_order_id: string; p_reference: string };
+        Returns: string;
+      };
+      create_offline_order: {
+        Args: {
+          p_address_id: string;
+          p_carrier_code: string;
+          p_channel: string;
+          p_delivery_fee_pesewas: number;
+          p_items: Json;
+          p_method: string;
+          p_promo_code: string;
+          p_user_id: string;
+        };
+        Returns: {
+          carrier_code: string;
+          channel: string;
+          created_at: string;
+          currency: string;
+          delivery_fee_pesewas: number;
+          discount_pesewas: number;
+          id: string;
+          number: string;
+          paid_at: string | null;
+          payment_method: string;
+          promotion_id: string | null;
+          reservation_expires_at: string | null;
+          shipping_address: NonNullable<Json>;
+          status: Database['public']['Enums']['order_status'];
+          subtotal_pesewas: number;
+          total_pesewas: number;
+          updated_at: string;
+          user_id: string;
+          whatsapp_opt_in: boolean;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       create_order: {
         Args: {
           p_address_id: string;
@@ -1779,6 +1828,7 @@ export type Database = {
           id: string;
           number: string;
           paid_at: string | null;
+          payment_method: string;
           promotion_id: string | null;
           reservation_expires_at: string | null;
           shipping_address: NonNullable<Json>;

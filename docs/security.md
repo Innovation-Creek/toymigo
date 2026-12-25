@@ -24,9 +24,10 @@ Customers can never write to `orders`, `payments`, `deliveries` or stock columns
 
 ## Payments and webhooks
 
-- Card/MoMo details entered only on Paystack checkout.
+- Card/MoMo details of online payments entered only on Paystack checkout.
 - Paystack webhook: HMAC-SHA512 signature check, then API re-verify; amount, currency and reference must match.
 - Idempotency through `webhook_events`.
+- Offline payments (AD-27): only an Admin with MFA confirms them, through `confirm_offline_payment()`; exact total, each transaction ID once, name recorded.
 - Carrier status is fetched from the carrier by ID; callback bodies are not trusted.
 
 ## Data protection

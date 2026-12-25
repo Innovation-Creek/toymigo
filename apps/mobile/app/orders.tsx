@@ -28,13 +28,13 @@ function ActiveCard({ o }: { o: Order }) {
   const d = delivery(o);
   const carrier = CARRIER_LABELS[o.carrier_code as CarrierCode];
   const n = count(o);
-  const track = o.status === 'pending_payment' ? 'Check payment' : d?.eta ? `Track delivery · arriving ${formatTime(d.eta)}` : 'Track order';
+  const track = o.status === 'pending_payment' ? (o.payment_method === 'transfer' ? 'See how to pay' : 'Check payment') : d?.eta ? `Track delivery · arriving ${formatTime(d.eta)}` : 'Track order';
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <View>
           <Text style={{ fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }}>{o.number}</Text>
-          <Text style={ui.small}>{o.paid_at ? `Paid via Paystack · ${formatDate(o.paid_at)}` : `Placed ${formatDate(o.created_at)}`}</Text>
+          <Text style={ui.small}>{o.paid_at ? `Paid${o.payment_method === 'paystack' ? ' via Paystack' : ''} · ${formatDate(o.paid_at)}` : `Placed ${formatDate(o.created_at)}`}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFF1C2', paddingHorizontal: 10, height: 28, borderRadius: 14 }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#E0A800' }} />

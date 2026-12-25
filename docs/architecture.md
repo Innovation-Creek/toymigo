@@ -37,8 +37,8 @@ flowchart TB
 | AD-2 | CMS built into the staff console on the same database | One auth model, one RLS policy set, one deploy |
 | AD-3 | Monorepo: Expo mobile, Next.js storefront, Next.js console, shared TS packages | Shared types, API client and business rules |
 | AD-4 | Server sets prices, totals and stock; clients send IDs and quantities only | Stops tampered carts and overselling |
-| AD-5 | Paystack webhook is the source of truth for "paid" | Redirects and callbacks can be lost or faked |
-| AD-6 | One carrier per order, set by the address: Yango in Accra; customer picks Speedaf or Ghana Post EMS elsewhere; nothing booked before payment | Same-day where Yango operates, nationwide reach elsewhere, behind one adapter |
+| AD-5 | Paystack webhook is the source of truth for "paid" (offline payments: an Admin confirms, AD-27) | Redirects and callbacks can be lost or faked |
+| AD-6 | One carrier per order, set by the address: Yango in Accra; customer picks Speedaf or Ghana Post EMS elsewhere; nothing booked before payment, except pay on delivery (AD-27) | Same-day where Yango operates, nationwide reach elsewhere, behind one adapter |
 | AD-7 | Money stored as integer pesewas | No rounding errors; matches Paystack subunits |
 
 Full list with alternatives: [`decisions.md`](decisions.md).

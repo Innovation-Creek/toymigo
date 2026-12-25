@@ -1,5 +1,5 @@
 // Customer apps: price the cart server-side, reserve stock, create the order and start a
-// Paystack transaction. The client sends only IDs, quantities, address, carrier and promo.
+// Paystack transaction, or none for offline payments (AD-27). The client sends only IDs, quantities, address, carrier and promo.
 import { checkoutCreateRequestSchema, type CheckoutCreateResponse } from '@toymigo/core';
 import { computeDeliveryOptions } from '../_shared/delivery.ts';
 import { handler, HttpError, isAllowedReturnUrl, json, parseBody } from '../_shared/http.ts';
@@ -12,6 +12,9 @@ const ORDER_ERRORS: Record<string, [number, string]> = {
   invalid_promo: [400, 'That promo code is not valid.'],
   address_not_found: [404, 'We could not find that address.'],
   invalid_items: [400, 'Your cart has invalid items.'],
+  method_unavailable: [400, 'That way to pay is not available for this order. Please choose another.'],
+  over_delivery_limit: [400, 'This order is too large for pay on delivery. Please choose another way to pay.'],
+  open_offline_order: [409, 'You already have an order waiting for payment. Please pay for it first, or pay for this one online.'],
 };
 
 function allowedReturnUrl(url: string | undefined): string {
@@ -28,7 +31,8 @@ Deno.serve(handler(async (req) => {
   const option = delivery.options.find((o) => o.carrierCode === body.carrierCode);
   if (!option) throw new HttpError(400, 'carrier_not_available', 'That delivery option is not available for this address.');
 
-  const { data: order, error } = await admin.rpc('create_order', {
+  const method = body.paymentMethod ?? 'paystack';
+  const args = {
     p_user_id: user.id,
     p_items: body.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
     p_address_id: body.addressId,
@@ -36,7 +40,10 @@ Deno.serve(handler(async (req) => {
     p_delivery_fee_pesewas: option.feePesewas,
     p_promo_code: body.promoCode ?? null,
     p_channel: body.channel,
-  });
+  };
+  const { data: order, error } = method === 'paystack'
+    ? await admin.rpc('create_order', args)
+    : await admin.rpc('create_offline_order', { ...args, p_method: method });
   if (error) {
     const known = ORDER_ERRORS[error.message];
     if (known) throw new HttpError(known[0], error.message, known[1]);
@@ -46,6 +53,13 @@ Deno.serve(handler(async (req) => {
     const { error: optInError } = await admin.from('orders').update({ whatsapp_opt_in: true }).eq('id', order.id);
     // The order matters more than its updates: carry on without them.
     if (optInError) console.error('whatsapp opt-in not saved', order.number, optInError.message);
+  }
+
+  if (method !== 'paystack') {
+    const offline: CheckoutCreateResponse = {
+      orderId: order.id, orderNumber: order.number, totalPesewas: order.total_pesewas, authorizationUrl: null, reference: null,
+    };
+    return json(offline, 201);
   }
 
   const reference = newReference(order.number);

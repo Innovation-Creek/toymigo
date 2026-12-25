@@ -1,10 +1,10 @@
-import { CARRIER_LABELS, formatGHS, ORDER_STATUS_LABELS, STAFF_TRANSITIONS, type CarrierCode } from '@toymigo/core';
+import { CARRIER_LABELS, formatGHS, ORDER_STATUS_LABELS, owesOffline, PAYMENT_METHOD_LABELS, STAFF_TRANSITIONS, type CarrierCode, type PaymentMethod } from '@toymigo/core';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { ActionForm } from '@/components/action-form';
 import { Shell } from '@/components/shell';
 import { requireStaff } from '@/lib/staff';
-import { decideRefund, dispatchOrder, recordWaybill, requestRefund, resolveRefund, setOrderStatus, syncCouriers } from '../actions';
+import { confirmOfflinePayment, decideRefund, dispatchOrder, recordWaybill, requestRefund, resolveRefund, setOrderStatus, syncCouriers } from '../actions';
 
 export const metadata = { title: 'Order' };
 
@@ -20,7 +20,7 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
   if (!id.success) notFound();
   const { client, user, roles } = await requireStaff();
   const { data: o } = await client.from('orders')
-    .select('*, order_items(*), deliveries(*), order_events(to_status, created_at), payments(reference, status, channel, amount_pesewas), refunds(id, amount_pesewas, reason, status, created_at, updated_at)')
+    .select('*, order_items(*), deliveries(*), order_events(to_status, created_at), payments(reference, status, channel, amount_pesewas, confirmed_by, created_at), refunds(id, amount_pesewas, reason, status, created_at, updated_at)')
     .eq('id', id.data).maybeSingle();
   if (!o) notFound();
   const d = Array.isArray(o.deliveries) ? o.deliveries[0] : o.deliveries;
@@ -30,6 +30,11 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
   const refundable = paid - o.refunds.filter((r) => r.status !== 'rejected' && r.status !== 'failed').reduce((sum, r) => sum + r.amount_pesewas, 0);
   const canRequest = roles.includes('support') || roles.includes('admin');
   const isAdmin = roles.includes('admin');
+  const offline = o.payment_method !== 'paystack';
+  const owes = owesOffline(o);
+  const confirmed = o.payments.find((p) => p.confirmed_by);
+  const { data: confirmer } = confirmed?.confirmed_by
+    ? await client.from('profiles').select('full_name, email').eq('id', confirmed.confirmed_by).maybeSingle() : { data: null };
 
   return (
     <Shell roles={roles} email={user.email}>
@@ -44,6 +49,25 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
           ))}
         </div>
       </div>
+      {offline && (
+        <section className="card flex flex-col gap-2">
+          <h2 className="font-bold">{PAYMENT_METHOD_LABELS[o.payment_method as PaymentMethod]}{owes ? ` · ${formatGHS(o.total_pesewas)} not paid yet` : ''}</h2>
+          {confirmed && <p className="text-sm">Payment confirmed by {confirmer?.full_name ?? confirmer?.email ?? 'an admin'} on {new Date(confirmed.created_at).toLocaleString('en-GH')}.</p>}
+          {owes && o.payment_method === 'on_delivery' && <p className="text-sm">The customer pays by MoMo when it arrives. Tell the courier not to hand it over until an admin has confirmed the money.</p>}
+          {owes && o.reservation_expires_at && <p className="text-sm">Held until {new Date(o.reservation_expires_at).toLocaleString('en-GH')}. Don&apos;t send it before the money is confirmed.</p>}
+          {!o.paid_at && o.status === 'payment_failed' && <p className="text-sm">No money came in time, so the stock went back on sale. If it arrives late, you can still confirm it.</p>}
+          {isAdmin && (owes || (!o.paid_at && o.status === 'payment_failed')) && (
+            <ActionForm action={confirmOfflinePayment} done="Payment confirmed." className="flex flex-wrap items-end gap-2">
+              <input type="hidden" name="orderId" value={o.id} />
+              <label className="flex flex-col text-sm">Transaction ID<input name="reference" required minLength={3} maxLength={60} className="field" /></label>
+              <label className="flex flex-col text-sm">Amount received (GH₵)<input name="amount" required inputMode="decimal" className="field" /></label>
+              <button className="btn">Confirm payment</button>
+              <p className="w-full text-sm text-ink-subtle">Check the MoMo or bank account itself. A screenshot from the customer isn&apos;t proof.</p>
+            </ActionForm>
+          )}
+          {!isAdmin && owes && <p className="text-sm text-ink-subtle">Only an admin can confirm the payment.</p>}
+        </section>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card flex flex-col gap-2">
           <h2 className="font-bold">Items</h2>
@@ -92,7 +116,7 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
               <tr key={r.id}>
                 <td>{formatGHS(r.amount_pesewas)}</td>
                 <td>{r.reason}</td>
-                <td>{REFUND_LABELS[r.status]}</td>
+                <td>{offline && r.status === 'approved' ? 'Approved: send the money back' : REFUND_LABELS[r.status]}</td>
                 <td>
                   {isAdmin && r.status === 'requested' && (
                     <div className="flex gap-2">
@@ -100,16 +124,16 @@ export default async function OrderDetail({ params }: PageProps<'/orders/[id]'>)
                         <ActionForm key={decision} action={decideRefund}>
                           <input type="hidden" name="refundId" value={r.id} /><input type="hidden" name="orderId" value={o.id} />
                           <input type="hidden" name="decision" value={decision} />
-                          <button className={decision === 'approved' ? 'btn' : 'btn btn-secondary'}>{decision === 'approved' ? 'Approve and send' : 'Reject'}</button>
+                          <button className={decision === 'approved' ? 'btn' : 'btn btn-secondary'}>{decision === 'approved' ? (offline ? 'Approve' : 'Approve and send') : 'Reject'}</button>
                         </ActionForm>
                       ))}
                     </div>
                   )}
-                  {isAdmin && r.status === 'processing' && Date.now() - Date.parse(r.updated_at) > 30 * 60_000 && (
+                  {isAdmin && (offline ? r.status === 'approved' : r.status === 'processing' && Date.now() - Date.parse(r.updated_at) > 30 * 60_000) && (
                     <ActionForm action={resolveRefund} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="refundId" value={r.id} /><input type="hidden" name="orderId" value={o.id} />
-                      <span className="text-sm text-ink-subtle">No answer from Paystack. Check its dashboard, then:</span>
-                      <input name="providerId" placeholder="Paystack refund ID" aria-label="Paystack refund ID (optional)" className="field w-40" />
+                      <span className="text-sm text-ink-subtle">{offline ? 'Send it by MoMo or bank yourself, then:' : 'No answer from Paystack. Check its dashboard, then:'}</span>
+                      <input name="providerId" placeholder={offline ? 'Transaction ID' : 'Paystack refund ID'} aria-label={offline ? 'Transaction ID (optional)' : 'Paystack refund ID (optional)'} className="field w-40" />
                       <button name="outcome" value="processed" className="btn btn-secondary">It was refunded</button>
                       <button name="outcome" value="failed" className="btn btn-secondary">It failed</button>
                     </ActionForm>

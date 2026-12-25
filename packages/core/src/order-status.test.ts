@@ -33,6 +33,9 @@ describe('canStaffTransition', () => {
   it('lets staff pack a paid order', () => {
     expect(canStaffTransition('paid', 'packing')).toBe(true);
   });
+  it('never lets staff pack an unpaid order', () => {
+    expect(canStaffTransition('pending_payment', 'packing')).toBe(false);
+  });
   it('never lets staff mark an order paid', () => {
     expect(canStaffTransition('on_hold', 'paid')).toBe(false);
   });

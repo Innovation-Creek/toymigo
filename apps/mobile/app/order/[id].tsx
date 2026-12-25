@@ -1,8 +1,11 @@
-import { CARRIER_LABELS, formatGHS, ORDER_STATUS_LABELS, type CarrierCode } from '@toymigo/core';
+import { getPublicSettings, type Order } from '@toymigo/api';
+import { CARRIER_LABELS, formatGHS, offlinePaymentsFrom, ORDER_STATUS_LABELS, owesOffline, type CarrierCode } from '@toymigo/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { CheckIcon, MessageIcon, PhoneIcon, UserIcon } from '@/components/icons';
 import { CircleButton, Loading, Screen, ScreenHeader } from '@/components/ui';
+import { useData } from '@/lib/hooks';
+import { supabase } from '@/lib/supabase';
 import { formatTime, useLiveOrder } from '@/lib/use-order';
 import { colors, fonts, ui } from '@/lib/theme';
 
@@ -15,6 +18,31 @@ const STEPS = [
 ] as const;
 // Last completed step per status; the step after it is "now".
 const DONE_UP_TO: Record<string, number> = { paid: 0, packing: 0, on_hold: 0, ready_for_dispatch: 0, out_for_delivery: 1, delivery_failed: 1, delivered: 3 };
+
+/** How to pay an offline order (AD-27), until staff confirm the money. */
+function PaymentDue({ order }: { order: Order }) {
+  const { data: account, loading } = useData(async () => offlinePaymentsFrom(await getPublicSettings(supabase)), []);
+  const atDoor = order.payment_method === 'on_delivery';
+  const rows = account ? [
+    ['MoMo number', account.momoNumber], ['Name', account.momoName],
+    ...(!atDoor && account.bankDetails ? [['Bank', account.bankDetails]] : []), ['Reference', order.number],
+  ] : [];
+  const until = order.reservation_expires_at
+    ? ` before ${new Date(order.reservation_expires_at).toLocaleString('en-GH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+  return (
+    <View style={{ backgroundColor: colors.tintYellow, borderRadius: 20, padding: 16, gap: 8 }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 18, color: colors.ink }}>{atDoor ? 'Pay when it arrives' : 'Send your payment'}: {formatGHS(order.total_pesewas)}</Text>
+      {rows.map(([k, v]) => (
+        <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+          <Text style={ui.small}>{k}</Text><Text selectable style={{ fontFamily: fonts.semibold, color: colors.ink, flexShrink: 1, textAlign: 'right' }}>{v}</Text>
+        </View>
+      ))}
+      {!loading && !account && <Text accessibilityRole="alert" style={ui.body}>We couldn&apos;t load the payment details. Open this order again, or contact us.</Text>}
+      <Text style={ui.small}>{atDoor ? 'Send the exact amount by Mobile Money before you take the toy. Don’t give cash to the courier.'
+        : `Send the exact amount${until}. We check payments by hand, so this screen can take a while to change.`} Check that the name matches before you send.</Text>
+    </View>
+  );
+}
 
 export default function OrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,11 +64,12 @@ export default function OrderScreen() {
     <Screen>
       <ScrollView contentContainerStyle={[ui.pad, { gap: 14, paddingBottom: 48 }]}>
         <ScreenHeader title={`Order ${order.number}`} onBack={() => (router.canGoBack() ? router.back() : router.replace('/orders'))} />
+        {owesOffline(order) && <PaymentDue order={order} />}
         <View style={{ backgroundColor: colors.surface, borderRadius: 28, padding: 20, gap: 16 }}>
           <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
             <Text style={ui.small}>{ORDER_STATUS_LABELS[order.status]} · {carrier} Delivery</Text>
             <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontSize: 24, color: colors.brandBlue }}>{headline}</Text>
-            {order.status === 'pending_payment' && <Text style={ui.small}>This updates by itself once Paystack confirms.</Text>}
+            {order.status === 'pending_payment' && order.payment_method === 'paystack' && <Text style={ui.small}>This updates by itself once Paystack confirms.</Text>}
           </View>
 
           {rank >= 0 && (
@@ -59,7 +88,7 @@ export default function OrderScreen() {
                       </View>
                       {i < STEPS.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: i <= rank ? colors.success : colors.border }} />}
                     </View>
-                    <Text style={[ui.body, { flex: 1, paddingTop: 1 }, current ? { fontFamily: fonts.semibold } : !done && { color: colors.inkSubtle }]}>{s.label}</Text>
+                    <Text style={[ui.body, { flex: 1, paddingTop: 1 }, current ? { fontFamily: fonts.semibold } : !done && { color: colors.inkSubtle }]}>{i === 0 && order.payment_method === 'on_delivery' ? 'Order placed' : s.label}</Text>
                     <Text style={[ui.small, { paddingTop: 2 }]}>{right}</Text>
                   </View>
                 );

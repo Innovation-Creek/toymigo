@@ -1,6 +1,7 @@
 // Request/response contracts for the Edge Functions. Clients send IDs and quantities only.
 import { z } from 'zod';
 import { CARRIER_CODES } from './ghana.ts';
+import { PAYMENT_METHODS } from './offline-payments.ts';
 
 export const cartLineSchema = z.object({
   variantId: z.guid(),
@@ -40,6 +41,8 @@ export const checkoutCreateRequestSchema = z.object({
   returnUrl: z.url().optional(),
   /** The customer ticked "updates on WhatsApp"; app versions without the box leave it out. */
   whatsappUpdates: z.boolean().optional(),
+  /** Left out by app versions from before offline payments: Paystack. */
+  paymentMethod: z.enum(PAYMENT_METHODS).optional(),
 });
 export type CheckoutCreateRequest = z.infer<typeof checkoutCreateRequestSchema>;
 
@@ -47,8 +50,9 @@ export const checkoutCreateResponseSchema = z.object({
   orderId: z.guid(),
   orderNumber: z.string(),
   totalPesewas: z.int(),
-  authorizationUrl: z.url(),
-  reference: z.string(),
+  /** Paystack's page and reference; null for offline payments. */
+  authorizationUrl: z.url().nullable(),
+  reference: z.string().nullable(),
 });
 export type CheckoutCreateResponse = z.infer<typeof checkoutCreateResponseSchema>;
 

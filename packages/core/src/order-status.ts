@@ -18,7 +18,8 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_TRANSITIONS: Readonly<Record<OrderStatus, readonly OrderStatus[]>> = {
-  pending_payment: ['paid', 'payment_failed', 'cancelled', 'on_hold'],
+  // packing: pay on delivery only (AD-27)
+  pending_payment: ['paid', 'payment_failed', 'cancelled', 'on_hold', 'packing'],
   payment_failed: ['paid', 'on_hold'],
   on_hold: ['paid', 'cancelled', 'refunded'],
   paid: ['packing', 'cancelled', 'refunded'],
@@ -36,7 +37,7 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 // Steps staff may take by hand in the console (must match order_transition_manual() in SQL).
-// Paid, on_hold and refunded are only reached through server functions.
+// Paid, on_hold and refunded, and packing an unpaid pay-on-delivery order, are only reached through server functions.
 export const STAFF_TRANSITIONS: Readonly<Partial<Record<OrderStatus, readonly OrderStatus[]>>> = {
   pending_payment: ['cancelled'],
   paid: ['packing', 'cancelled'],

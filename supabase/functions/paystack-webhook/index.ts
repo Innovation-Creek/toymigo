@@ -1,4 +1,4 @@
-// Paystack → us. The ONLY path that marks an order paid (CLAUDE.md rule 3):
+// Paystack → us. The only path that marks an online order paid (CLAUDE.md rule 3):
 // signature → idempotency record → re-verify with Paystack → mark_order_paid.
 import { handler, json } from '../_shared/http.ts';
 import { signatureValid, verifyTransaction } from '../_shared/paystack.ts';
