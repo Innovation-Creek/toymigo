@@ -1,5 +1,6 @@
 // Paystack client. PAYSTACK_MODE=stub (local/staging demo) swaps the HTTP calls for a local
 // stub checkout that sends a correctly signed webhook, so the webhook stays the only path to "paid".
+import type { PaystackChannel, PaystackCheck } from '@toymigo/core';
 import { adminClient } from './supabase.ts';
 
 const API = 'https://api.paystack.co';
@@ -11,7 +12,7 @@ const secret = () => {
 };
 
 export async function initializeTransaction(input: {
-  email: string; amountPesewas: number; reference: string; callbackUrl: string; orderId: string;
+  email: string; amountPesewas: number; reference: string; callbackUrl: string; orderId: string; channels: PaystackChannel[];
 }): Promise<{ authorizationUrl: string }> {
   if (isStub()) {
     const base = Deno.env.get('PUBLIC_FUNCTIONS_URL') ?? 'http://127.0.0.1:54421/functions/v1';
@@ -23,12 +24,28 @@ export async function initializeTransaction(input: {
     headers: { Authorization: `Bearer ${secret()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       email: input.email, amount: input.amountPesewas, currency: 'GHS', reference: input.reference,
-      callback_url: input.callbackUrl, channels: ['mobile_money', 'card'], metadata: { order_id: input.orderId },
+      callback_url: input.callbackUrl, channels: input.channels, metadata: { order_id: input.orderId },
     }),
   });
   const body = await res.json();
   if (!res.ok || !body.status) throw new Error(`paystack initialize failed: ${res.status}`);
   return { authorizationUrl: body.data.authorization_url };
+}
+
+/** Asks Paystack for the account balance (and drops it): the cheapest call that needs a valid secret key. */
+export async function checkConnection(): Promise<PaystackCheck | { problem: 'no_key' | 'bad_key' | 'network' }> {
+  if (isStub()) return { mode: 'demo' };
+  const key = Deno.env.get('PAYSTACK_SECRET_KEY');
+  if (!key) return { problem: 'no_key' };
+  try {
+    const res = await fetch(`${API}/balance`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) });
+    if (res.status === 401 || res.status === 403) return { problem: 'bad_key' };
+    if (!res.ok) return { problem: 'network' };
+    return { mode: key.startsWith('sk_live_') ? 'live' : 'test' };
+  } catch (err) {
+    console.error('paystack check failed', err instanceof Error ? err.name : 'unknown');
+    return { problem: 'network' };
+  }
 }
 
 export interface VerifiedTransaction {

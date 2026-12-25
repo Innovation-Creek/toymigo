@@ -39,6 +39,13 @@ sequenceDiagram
 5. Mark the event processed. On processing error return 500 so Paystack retries; the stored event is reprocessed.
 6. Enqueue receipt notifications (SMS + push).
 
+## Paystack settings (AD-28)
+
+- Admins switch online payment on or off and choose the channels (`mobile_money`, `card`) in Settings → Payments: `site_settings.paystack`, public so checkout can show them. No row means on, with both.
+- `checkout-create` enforces it: when off it refuses `paystack` with `method_unavailable` before creating an order. Payments already started still complete, and the webhook, reconcile job and refunds don't look at the setting.
+- The mode and key stay function secrets. Change the key with `supabase secrets set PAYSTACK_SECRET_KEY=...`; payments and refunds started with the old account can't be verified with a key from another one.
+- `paystack-test` (Admin with MFA) reports demo, test or live mode and whether Paystack accepts the key. It never returns the key or the balance.
+
 ## Offline payments (AD-27)
 
 `checkout-create` takes `paymentMethod`: `paystack` (default), `transfer` or `on_delivery`. The offline ones go through `create_offline_order()`, which wraps `create_order()` and checks `site_settings.offline_payments`; no Paystack call is made.

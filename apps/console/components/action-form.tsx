@@ -17,7 +17,7 @@ const withImages = (action: Action, bucket: Bucket): Action => async (state, for
   return result;
 };
 
-/** Set `imagesTo` on any form with file inputs; `done` replaces "Saved." */
+/** Set `imagesTo` on any form with file inputs; `done` (or the action's own message) replaces "Saved." */
 export function ActionForm({ action, children, className, imagesTo, done = 'Saved.' }: {
   action: Action; children: ReactNode; className?: string; imagesTo?: Bucket; done?: string;
 }) {
@@ -26,7 +26,7 @@ export function ActionForm({ action, children, className, imagesTo, done = 'Save
     <form action={run} className={className}>
       <fieldset disabled={pending} className="contents">{children}</fieldset>
       {state.error && <p role="alert" className="w-full text-sm text-brand-orange-text">{state.error}</p>}
-      {state.ok && !pending && <p role="status" className="w-full text-sm text-success">{done}</p>}
+      {state.ok && !pending && <p role="status" className="w-full text-sm text-success">{state.message ?? done}</p>}
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import { CheckoutError, createCheckout, getDeliveryOptions, getPublicSettings, listAddresses, offersWhatsappUpdates, previewPromo } from '@toymigo/api';
-import { CARRIER_LABELS, formatGHS, offlineMethods, offlinePaymentsFrom, type CarrierCode, type DeliveryOptionsResponse, type PaymentMethod } from '@toymigo/core';
+import { CARRIER_LABELS, formatGHS, offlineMethods, offlinePaymentsFrom, paystackChannelsText, paystackFrom, type CarrierCode, type DeliveryOptionsResponse, type PaymentMethod } from '@toymigo/core';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -66,6 +66,7 @@ export default function Checkout() {
   const { data: settings } = useData(() => getPublicSettings(supabase), []);
   const whatsappUpdates = !!settings && offersWhatsappUpdates(settings);
   const offline = settings ? offlinePaymentsFrom(settings) : null;
+  const paystack = paystackFrom(settings ?? {});
 
   useEffect(() => { if (session === null) router.replace('/login'); }, [session]);
   useEffect(() => { if (!addressId && addresses.data?.[0]) setAddressId(addresses.data[0].id); }, [addresses.data, addressId]);
@@ -101,12 +102,12 @@ export default function Checkout() {
   const phone = addresses.data.find((a) => a.id === addressId)?.recipient_phone;
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
   const total = subtotal - (discount ?? 0) + (option?.feePesewas ?? 0);
-  const methods = offlineMethods(offline, delivery?.zone, total);
-  // Changing the address can take a method away; fall back to paying online.
-  const method = methods.find((m) => m === chosen) ?? 'paystack';
+  const methods: PaymentMethod[] = [...(paystack.enabled ? ['paystack' as const] : []), ...offlineMethods(offline, delivery?.zone, total)];
+  // Changing the address can take a method away; fall back to the first one left (online, when it's on).
+  const method = methods.find((m) => m === chosen) ?? methods[0];
 
   async function pay() {
-    if (!addressId || !carrier) return;
+    if (!addressId || !carrier || !method) return;
     setPaying(true); setError(null);
     try {
       const returnUrl = Linking.createURL('checkout/complete');
@@ -190,9 +191,9 @@ export default function Checkout() {
           </View>
         </Card>
 
-        {methods.length > 0 && (
+        {methods.some((m) => m !== 'paystack') && (
           <Card title="How to pay">
-            <OptionCard on={method === 'paystack'} onPress={() => setChosen('paystack')} label="Pay now online" title="Pay now online" sub="Mobile Money or card, through Paystack" fee="" />
+            {methods.includes('paystack') && <OptionCard on={method === 'paystack'} onPress={() => setChosen('paystack')} label="Pay now online" title="Pay now online" sub={`Pay with ${paystackChannelsText(paystack.channels)}, through Paystack`} fee="" />}
             {methods.includes('transfer') && <OptionCard on={method === 'transfer'} onPress={() => setChosen('transfer')} label="Send MoMo or bank transfer" title="Send MoMo or bank transfer"
               sub={`We show you where to send it, and hold your order for ${offline?.holdHours} hours. We send your order once we have the money.`} fee="" />}
             {methods.includes('on_delivery') && <OptionCard on={method === 'on_delivery'} onPress={() => setChosen('on_delivery')} label="Pay on delivery" title="Pay on delivery"
@@ -203,19 +204,20 @@ export default function Checkout() {
         {/* Paystack's checkout asks how to pay; this just says what's accepted. */}
         {method === 'paystack' && (<>
         <Card title="Pay with">
-          <PayRow icon={PhoneIcon} tone={tiles.yellow} title="Mobile Money" sub="MTN MoMo · Telecel Cash · AT Money" />
-          <PayRow icon={CardIcon} tone={tiles.blue} title="Debit or credit card" sub="Visa · Mastercard" />
+          {paystack.channels.includes('mobile_money') && <PayRow icon={PhoneIcon} tone={tiles.yellow} title="Mobile Money" sub="MTN MoMo · Telecel Cash · AT Money" />}
+          {paystack.channels.includes('card') && <PayRow icon={CardIcon} tone={tiles.blue} title="Debit or credit card" sub="Visa · Mastercard" />}
         </Card>
 
-        <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout. For Mobile Money, approve the prompt on your phone.</Text>
+        <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout.{paystack.channels.includes('mobile_money') ? ' For Mobile Money, approve the prompt on your phone.' : ''}</Text>
         </>)}
         {whatsappUpdates && phone && !adding && (
           <Checkbox checked={whatsapp} onChange={setWhatsapp}>
             <Text style={[ui.body, { fontSize: 14, lineHeight: 20 }]}>Get updates about this order from ToyMigo on WhatsApp, sent to {phone}.</Text>
           </Checkbox>
         )}
+        {option && !method && <ErrorText>We can&apos;t take payment for this order right now. Please contact us.</ErrorText>}
         {error && <ErrorText>{error}</ErrorText>}
-        <PrimaryButton label={method === 'paystack' ? `Pay ${formatGHS(total)}` : `Place order · ${formatGHS(total)}`} loading={paying} disabled={!option || adding} onPress={pay} />
+        <PrimaryButton label={method === 'paystack' ? `Pay ${formatGHS(total)}` : `Place order · ${formatGHS(total)}`} loading={paying} disabled={!option || !method || adding} onPress={pay} />
         {method === 'paystack' && <Text style={[ui.small, { textAlign: 'center' }]}>Payments secured by Paystack</Text>}
       </ScrollView>
     </Screen>

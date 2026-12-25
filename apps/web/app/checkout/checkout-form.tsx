@@ -1,6 +1,6 @@
 'use client';
 import { CheckoutError, createCheckout, getDeliveryOptions, previewPromo } from '@toymigo/api';
-import { formatGHS, offlineMethods, type DeliveryOptionsResponse, type OfflinePayments, type PaymentMethod } from '@toymigo/core';
+import { formatGHS, offlineMethods, paystackChannelsText, type DeliveryOptionsResponse, type OfflinePayments, type PaymentMethod, type PaystackConfig } from '@toymigo/core';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useCartLines } from '@/components/use-cart-lines';
@@ -10,7 +10,7 @@ import { AddressForm } from './address-form';
 
 interface Address { id: string; label: string | null; recipientName: string; phone: string; line1: string; city: string; region: string; hasPin: boolean }
 
-export function CheckoutForm({ addresses, whatsappUpdates, offline }: { addresses: Address[]; whatsappUpdates: boolean; offline: OfflinePayments | null }) {
+export function CheckoutForm({ addresses, whatsappUpdates, offline, paystack }: { addresses: Address[]; whatsappUpdates: boolean; offline: OfflinePayments | null; paystack: PaystackConfig }) {
   const router = useRouter();
   const { lines } = useCartLines();
   const { promoCode, clear } = useCart();
@@ -57,12 +57,12 @@ export function CheckoutForm({ addresses, whatsappUpdates, offline }: { addresse
   const phone = addresses.find((a) => a.id === addressId)?.phone;
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
   const total = subtotal - (discount ?? 0) + (option?.feePesewas ?? 0);
-  const methods = offlineMethods(offline, delivery?.zone, total);
-  // Changing the address can take a method away; fall back to paying online.
-  const method = methods.find((m) => m === chosen) ?? 'paystack';
+  const methods: PaymentMethod[] = [...(paystack.enabled ? ['paystack' as const] : []), ...offlineMethods(offline, delivery?.zone, total)];
+  // Changing the address can take a method away; fall back to the first one left (online, when it's on).
+  const method = methods.find((m) => m === chosen) ?? methods[0];
 
   async function pay() {
-    if (!addressId || !carrier) return;
+    if (!addressId || !carrier || !method) return;
     setPaying(true);
     setError(null);
     try {
@@ -123,14 +123,14 @@ export function CheckoutForm({ addresses, whatsappUpdates, offline }: { addresse
           )}
         </section>
 
-        {methods.length > 0 && (
+        {methods.some((m) => m !== 'paystack') && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-3 font-display text-lg font-semibold">How to pay</legend>
             {([
-              ['paystack', 'Pay now online', 'Mobile Money or card, through Paystack.'],
+              ['paystack', 'Pay now online', `Pay with ${paystackChannelsText(paystack.channels)}, through Paystack.`],
               ['transfer', 'Send MoMo or bank transfer', `We show you where to send it, and hold your order for ${offline?.holdHours} hours. We send your order once we have the money.`],
               ['on_delivery', 'Pay on delivery', 'Pay by Mobile Money when your order arrives, before it is handed over. No cash.'],
-            ] as const).filter(([m]) => m === 'paystack' || methods.includes(m)).map(([m, title, sub]) => (
+            ] as const).filter(([m]) => methods.includes(m)).map(([m, title, sub]) => (
               <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-[20px] border-2 bg-surface p-4 ${method === m ? 'border-brand-blue' : 'border-transparent'}`}>
                 <input type="radio" name="method" value={m} checked={method === m} onChange={() => setChosen(m)} />
                 <span><strong>{title}</strong><br /><span className="text-sm text-ink-muted">{sub}</span></span>
@@ -158,7 +158,8 @@ export function CheckoutForm({ addresses, whatsappUpdates, offline }: { addresse
           )}
           <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{formatGHS(total)}{promoCode && discount === undefined ? '*' : ''}</dd></div>
         </dl>
-        {method === 'paystack' && <p className="text-xs text-ink-subtle">Pay with Mobile Money (MTN MoMo, Telecel Cash, AT Money) or Visa / Mastercard in Paystack&apos;s secure checkout.</p>}
+        {method === 'paystack' && <p className="text-xs text-ink-subtle">Pay with {[paystack.channels.includes('mobile_money') && 'Mobile Money (MTN MoMo, Telecel Cash, AT Money)', paystack.channels.includes('card') && 'Visa / Mastercard'].filter(Boolean).join(' or ')} in Paystack&apos;s secure checkout.</p>}
+        {option && !method && <p role="alert" className="text-sm text-brand-orange-text">We can&apos;t take payment for this order right now. Please contact us.</p>}
         {whatsappUpdates && phone && (
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input type="checkbox" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-1 accent-[var(--color-brand-blue)]" />
@@ -166,7 +167,7 @@ export function CheckoutForm({ addresses, whatsappUpdates, offline }: { addresse
           </label>
         )}
         {error && <p role="alert" className="text-sm text-brand-orange-text">{error}</p>}
-        <button type="button" onClick={pay} disabled={!option || paying} className="h-14 rounded-full bg-accent font-semibold disabled:opacity-50">
+        <button type="button" onClick={pay} disabled={!option || !method || paying} className="h-14 rounded-full bg-accent font-semibold disabled:opacity-50">
           {method === 'paystack' ? (paying ? 'Opening Paystack…' : 'Pay securely') : paying ? 'Placing your order…' : 'Place order'}
         </button>
       </aside>

@@ -10,3 +10,4 @@ export * from './assistant.ts';
 export * from './assistant-channels.ts';
 export * from './whatsapp.ts';
 export * from './offline-payments.ts';
+export * from './paystack.ts';

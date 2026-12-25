@@ -95,6 +95,7 @@ toymigo/
 | `assistant-chat` | Web and app "Ask ToyMigo" (visitors and customers) | Answers shopping questions with the configured AI provider (Claude by default, or Gemini / OpenRouter) and read-only tools; daily limit per person; stores no chats (AD-24) |
 | `assistant-webhook` | Chat apps: `/assistant-webhook/telegram` (Messenger, Instagram, X later) | Same assistant for chat-app customers (as visitors); checks the app's secret or signature, remembers each chat's last 20 messages for 7 days, replies through the app (AD-25) |
 | `notify` | pg_cron (each minute) | Sends queued push, WhatsApp (AD-26), SMS and email |
+| `paystack-test` | Console (admin, MFA) | Reports the Paystack mode and whether the key works |
 | `whatsapp-test` | Console (admin, MFA) | Sends one sample order update with the saved WhatsApp settings |
 
 pg_cron calls these four through `jobs.call_function()` with pg_net. Each environment needs two Vault secrets, set once in the SQL editor; until they exist the jobs do nothing:

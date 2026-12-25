@@ -1,6 +1,6 @@
 // Customer apps: price the cart server-side, reserve stock, create the order and start a
 // Paystack transaction, or none for offline payments (AD-27). The client sends only IDs, quantities, address, carrier and promo.
-import { checkoutCreateRequestSchema, type CheckoutCreateResponse } from '@toymigo/core';
+import { checkoutCreateRequestSchema, paystackFrom, type CheckoutCreateResponse } from '@toymigo/core';
 import { computeDeliveryOptions } from '../_shared/delivery.ts';
 import { handler, HttpError, isAllowedReturnUrl, json, parseBody } from '../_shared/http.ts';
 import { initializeTransaction, newReference } from '../_shared/paystack.ts';
@@ -32,6 +32,13 @@ Deno.serve(handler(async (req) => {
   if (!option) throw new HttpError(400, 'carrier_not_available', 'That delivery option is not available for this address.');
 
   const method = body.paymentMethod ?? 'paystack';
+  const { data: setting, error: settingError } = await admin.from('site_settings').select('value').eq('key', 'paystack').maybeSingle();
+  if (settingError) throw settingError;
+  const paystack = paystackFrom({ paystack: setting?.value });
+  if (method === 'paystack' && !paystack.enabled) {
+    const [status, message] = ORDER_ERRORS.method_unavailable;
+    throw new HttpError(status, 'method_unavailable', message);
+  }
   const args = {
     p_user_id: user.id,
     p_items: body.items.map((i) => ({ variant_id: i.variantId, quantity: i.quantity })),
@@ -74,7 +81,7 @@ Deno.serve(handler(async (req) => {
   });
   if (payErr) throw payErr;
   const { authorizationUrl } = await initializeTransaction({
-    email, amountPesewas: order.total_pesewas, reference, callbackUrl, orderId: order.id,
+    email, amountPesewas: order.total_pesewas, reference, callbackUrl, orderId: order.id, channels: paystack.channels,
   });
   await admin.from('payments').update({ authorization_url: authorizationUrl }).eq('reference', reference);
 
