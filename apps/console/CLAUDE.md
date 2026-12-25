@@ -9,3 +9,4 @@
 - CMS editors: Tiptap for rich text (stored as JSON), block editor for pages, drag-to-order for home sections, preview button (draft-mode link), schedule, revision history with restore.
 - Sections: Dashboard · Catalogue (products, categories, brands, collections, reviews) · Content (home, banners, pages, announcements, FAQs) · Orders (list, detail, refunds) · Fulfilment (To-book queue for Speedaf/EMS, dispatch, deliveries) · Customers · Settings (Accra zone map, carrier rates, site settings, staff and roles).
 - The Accra zone editor draws a polygon on a map and saves GeoJSON to `delivery_zones.polygon`.
+- Staff guide at `/help`: text lives in `lib/help.ts`. When a screen's labels or steps change, update its topic in the same PR.
