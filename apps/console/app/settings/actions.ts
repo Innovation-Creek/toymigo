@@ -1,6 +1,6 @@
 'use server';
 import { toE164Ghana } from '@toymigo/api';
-import { parseZoneOutline, type GeoPolygon } from '@toymigo/core';
+import { WHATSAPP_UPDATES, parseZoneOutline, whatsappConfigSchema, type GeoPolygon } from '@toymigo/core';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { accraTime, cedis, fields } from '@/lib/form';
@@ -13,9 +13,11 @@ const done = async (): Promise<ActionState> => {
   return { ok: true };
 };
 
+const ghanaPhone = z.string().trim().transform(toE164Ghana).pipe(z.string().regex(/^\+233\d{9}$/));
+
 const contactsInput = z.object({
   companyName: z.string().trim().min(2).max(120),
-  supportPhone: z.string().trim().transform(toE164Ghana).pipe(z.string().regex(/^\+233\d{9}$/)),
+  supportPhone: ghanaPhone,
   supportEmail: z.email().max(200).optional(),
 });
 
@@ -134,4 +136,34 @@ export async function saveZone(_: ActionState, form: FormData): Promise<ActionSt
   if (error) return { error: 'Could not save the zone.' };
   revalidatePath('/settings/zone');
   return { ok: true };
+}
+
+/** AD-26: order updates on WhatsApp. The access token is a function secret, never entered here. */
+export async function saveWhatsapp(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const input = fields(form);
+  const config = whatsappConfigSchema.safeParse({
+    phoneNumberId: input.phoneNumberId, language: input.language,
+    templates: Object.fromEntries(WHATSAPP_UPDATES.filter((u) => input[u.kind]).map((u) => [u.kind, input[u.kind]])),
+  });
+  if (!config.success) return { error: 'Enter the phone number ID (digits only) and template names with small letters, numbers and _ only.' };
+  const enabled = input.enabled === 'true';
+  if (enabled && Object.keys(config.data.templates).length === 0) return { error: 'Enter at least one template name, or switch order updates off.' };
+  const { error } = await client.from('site_settings').upsert([
+    { key: 'whatsapp_updates', value: config.data, is_public: false },
+    { key: 'whatsapp_updates_enabled', value: enabled, is_public: true }, // checkout shows the consent box only when on
+  ], { onConflict: 'key' });
+  if (error) return { error: 'Could not save the WhatsApp settings.' };
+  revalidatePath('/settings/whatsapp');
+  return { ok: true };
+}
+
+export async function sendWhatsappTest(_: ActionState, form: FormData): Promise<ActionState> {
+  const { client } = await requireStaff('admin');
+  const phone = ghanaPhone.safeParse(form.get('phone'));
+  if (!phone.success) return { error: 'Enter a Ghana phone number, e.g. 024 123 4567.' };
+  const { error } = await client.functions.invoke('whatsapp-test', { body: { phone: phone.data } });
+  if (!error) return { ok: true };
+  const body = await (error as { context?: Response }).context?.json().catch(() => null);
+  return { error: body?.error?.message ?? 'Could not send the test message.' };
 }

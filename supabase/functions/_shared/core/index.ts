@@ -9,3 +9,4 @@ export * from './preview.ts';
 export * from './links.ts';
 export * from './assistant.ts';
 export * from './assistant-channels.ts';
+export * from './whatsapp.ts';

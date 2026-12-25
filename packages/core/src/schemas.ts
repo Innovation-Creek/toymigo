@@ -38,6 +38,8 @@ export const checkoutCreateRequestSchema = z.object({
     .optional(),
   channel: z.enum(['web', 'mobile']),
   returnUrl: z.url().optional(),
+  /** The customer ticked "updates on WhatsApp"; app versions without the box leave it out. */
+  whatsappUpdates: z.boolean().optional(),
 });
 export type CheckoutCreateRequest = z.infer<typeof checkoutCreateRequestSchema>;
 

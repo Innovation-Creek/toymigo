@@ -1,4 +1,4 @@
-import { CheckoutError, createCheckout, getDeliveryOptions, listAddresses, previewPromo } from '@toymigo/api';
+import { CheckoutError, createCheckout, getDeliveryOptions, getPublicSettings, listAddresses, offersWhatsappUpdates, previewPromo } from '@toymigo/api';
 import { CARRIER_LABELS, formatGHS, type CarrierCode, type DeliveryOptionsResponse } from '@toymigo/core';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { AddressForm } from '@/components/address-form';
 import { CardIcon, PhoneIcon } from '@/components/icons';
-import { ErrorText, IconTile, Loading, PrimaryButton, Screen, ScreenHeader, Segmented } from '@/components/ui';
+import { Checkbox, ErrorText, IconTile, Loading, PrimaryButton, Screen, ScreenHeader, Segmented } from '@/components/ui';
 import { useCart } from '@/lib/cart';
 import { useData, useSession } from '@/lib/hooks';
 import { supabase } from '@/lib/supabase';
@@ -60,6 +60,9 @@ export default function Checkout() {
   const [carrier, setCarrier] = useState<CarrierCode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
+  const [whatsapp, setWhatsapp] = useState(false);
+  // Optional extra: a failed lookup just hides the box.
+  const { data: whatsappUpdates } = useData(async () => offersWhatsappUpdates(await getPublicSettings(supabase)), []);
 
   useEffect(() => { if (session === null) router.replace('/login'); }, [session]);
   useEffect(() => { if (!addressId && addresses.data?.[0]) setAddressId(addresses.data[0].id); }, [addresses.data, addressId]);
@@ -92,6 +95,7 @@ export default function Checkout() {
 
   if (!lines || !addresses.data) return <Screen><Loading /></Screen>;
   const count = lines.reduce((n, l) => n + l.quantity, 0);
+  const phone = addresses.data.find((a) => a.id === addressId)?.recipient_phone;
   const option = delivery?.options.find((o) => o.carrierCode === carrier);
   const total = subtotal - (discount ?? 0) + (option?.feePesewas ?? 0);
 
@@ -100,7 +104,7 @@ export default function Checkout() {
     setPaying(true); setError(null);
     try {
       const returnUrl = Linking.createURL('checkout/complete');
-      const res = await createCheckout(supabase, { items, addressId, carrierCode: carrier, channel: 'mobile', returnUrl, ...(promoCode ? { promoCode } : {}) });
+      const res = await createCheckout(supabase, { items, addressId, carrierCode: carrier, channel: 'mobile', returnUrl, whatsappUpdates: whatsapp, ...(promoCode ? { promoCode } : {}) });
       if (Platform.OS === 'web') { clear(); window.location.assign(res.authorizationUrl); return; }
       await WebBrowser.openAuthSessionAsync(res.authorizationUrl, returnUrl);
       clear(); // after the sheet closes, so the screen behind it keeps showing the real total
@@ -186,6 +190,11 @@ export default function Checkout() {
         </Card>
 
         <Text style={ui.small}>You&apos;ll confirm this payment in Paystack&apos;s secure checkout. For Mobile Money, approve the prompt on your phone.</Text>
+        {whatsappUpdates && phone && !adding && (
+          <Checkbox checked={whatsapp} onChange={setWhatsapp}>
+            <Text style={[ui.body, { fontSize: 14, lineHeight: 20 }]}>Get updates about this order from ToyMigo on WhatsApp, sent to {phone}.</Text>
+          </Checkbox>
+        )}
         {error && <ErrorText>{error}</ErrorText>}
         <PrimaryButton label={`Pay ${formatGHS(total)}`} loading={paying} disabled={!option || adding} onPress={pay} />
         <Text style={[ui.small, { textAlign: 'center' }]}>Payments secured by Paystack</Text>

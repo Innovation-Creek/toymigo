@@ -42,6 +42,11 @@ Deno.serve(handler(async (req) => {
     if (known) throw new HttpError(known[0], error.message, known[1]);
     throw error;
   }
+  if (body.whatsappUpdates) {
+    const { error: optInError } = await admin.from('orders').update({ whatsapp_opt_in: true }).eq('id', order.id);
+    // The order matters more than its updates: carry on without them.
+    if (optInError) console.error('whatsapp opt-in not saved', order.number, optInError.message);
+  }
 
   const reference = newReference(order.number);
   const { data: profile } = await admin.from('profiles').select('email').eq('id', user.id).single();

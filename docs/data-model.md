@@ -56,7 +56,7 @@ Five domains in one Postgres database. Orders copy product names, prices and add
 | Table | Purpose |
 | --- | --- |
 | `webhook_events` | `unique(provider, event_id)` — makes Paystack and carrier callbacks idempotent |
-| `notifications` | Outbound push / SMS / email queue and log |
+| `notifications` | Outbound push / WhatsApp / SMS / email queue and log. Customers read only their push rows (the in-app inbox) |
 | `audit_log` | Trigger-written log of staff changes to prices, stock, content, orders, refunds, rates, roles |
 
 ## Rules the schema enforces
