@@ -40,6 +40,7 @@ Customers can never write to `orders`, `payments`, `deliveries` or stock columns
 ## Operations
 
 - Secrets in Supabase secrets and Vercel env; none in mobile or browser bundles (only the publishable key and URL).
+- Password reset (web and app): a one-time code by email, valid for 1 hour, entered with the new password (`packages/api/src/auth.ts`). The screens never say whether an address has an account. The hosted project's recovery email must use `supabase/templates/recovery.html`, or customers get a link instead of a code. Accounts with an authenticator app (staff) can't reset this way; an admin does it in the Supabase dashboard.
 - Rate limits on OTP and checkout; CAPTCHA on web sign-up.
 - Audit triggers on prices, stock, content, orders, refunds, rates, zones, staff roles.
 - Point-in-time recovery on production; restore test each quarter.

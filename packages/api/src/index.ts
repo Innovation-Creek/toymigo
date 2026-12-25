@@ -7,3 +7,4 @@ export * from './checkout.ts';
 export * from './cart-sync.ts';
 export * from './reviews.ts';
 export * from './alerts.ts';
+export * from './auth.ts';
