@@ -63,7 +63,7 @@ Five domains in one Postgres database. Orders copy product names, prices and add
 
 - Money columns are `bigint` pesewas; `currency` fixed to `GHS` by check constraint.
 - `stock_on_hand >= stock_reserved >= 0`. Available = on hand − reserved.
-- Checkout reserves stock; reservation released after **30 minutes** without payment.
+- Checkout reserves stock; reservation released after **30 minutes** without payment, or at once when an unpaid or on-hold order is cancelled or refunded. Units of a paid order are sold: staff add them back with a `return` movement.
 - Products, pages, banners and sections have `status` (draft, scheduled, published, archived) and `publish_at`; anon and customers read only published rows.
 - Soft delete (`archived_at`) for catalogue and content.
 
