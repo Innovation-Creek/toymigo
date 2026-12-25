@@ -33,7 +33,12 @@ We'll reply within [1 working day] with the next steps.
 
 ## Your refund
 
-We refund to the way you paid (Mobile Money or card) through Paystack, within **5 working days** of the toy reaching us and being checked. We'll tell you when it's been sent. Your bank or network may take a few more days to show it.
+We send your refund within **5 working days** of the toy reaching us and being checked, and tell you when it's sent.
+
+- **Paid online:** it goes back through Paystack to the Mobile Money wallet or card you used.
+- **Paid by MoMo or bank transfer, or on delivery:** we send it ourselves to the number or account you paid from. If you need it sent somewhere else, we'll check with you first.
+
+Your bank or network may take a few more days to show it. We will never ask for your PIN to send a refund.
 
 ## Your rights
 
