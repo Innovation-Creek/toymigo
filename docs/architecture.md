@@ -103,6 +103,8 @@ select vault.create_secret('https://<project-ref>.supabase.co/functions/v1', 'fu
 select vault.create_secret('<same value as the CRON_SECRET function secret>', 'cron_secret');
 ```
 
+New hosted projects don't grant the API roles access to new tables; `20261107214300_api_default_privileges.sql` restores the grants the later migrations revoke from. `seed.sql` never runs on production: carriers, the Accra zone and the rate rows are inserted once by SQL (the console only edits them), switched off until real values are in.
+
 Enable pg_cron and pg_net (Dashboard → Database → Extensions) **before** the first deploy. If the migrations ran without them they print a warning and schedule nothing; after enabling them, schedule the jobs once by hand and check `select jobname, schedule from cron.job;` lists all four:
 
 ```sql
